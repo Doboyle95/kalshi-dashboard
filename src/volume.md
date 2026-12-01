@@ -294,12 +294,19 @@ const parlayFeesFor = sp =>
 const loadFeeWide = onceOnly(async () => {
 const topDailyFees = await loadTopDailyFees();
 const feeColumns = volColumnGroups(topDailyFees);
-// Complete days only, by the fees page's rule: daily_top_categories_fees.csv is rebuilt once a day
-// (~07:30 ET), so its newest day holds just the hours before the rebuild, and next to the near-live
-// totals the rest of that day showed up as Other sports / Other non-sports fees.
+// Keep complete dates before the per-market fee file's local update date. Also include the
+// newest partial daily-total row when the per-market file has reached that date, so the Fees view
+// includes today's fee revenue so far without pretending it is a full day.
 const feeFileDay = fileUpdatedDay(freshness, "daily_top_categories_fees.csv") ?? latestDate(topDailyFees);
-const completeFeeDays = new Set(daily.filter(d => !isPartial(d) && d.date < feeFileDay).map(d => +d.date));
-const rows = topDailyFees.filter(row => completeFeeDays.has(+row.date)).map(row => {
+const newestPartialFeeRow = daily.filter(isPartial).reduce(
+  (latest, row) => !latest || row.date > latest.date ? row : latest,
+  null
+);
+const feeChartDays = new Set(daily.filter(d =>
+  (!isPartial(d) && d.date < feeFileDay) ||
+  (d === newestPartialFeeRow && d.date <= feeFileDay)
+).map(d => +d.date));
+const rows = topDailyFees.filter(row => feeChartDays.has(+row.date)).map(row => {
   const sp = sportsByDate.get(+row.date) || {};
   const groups = newVolGroups();
   for (const [cat, wg] of feeColumns) groups[wg] += +row[cat] || 0;
@@ -311,7 +318,7 @@ const rows = topDailyFees.filter(row => completeFeeDays.has(+row.date)).map(row 
     "Other non-sports": Math.max(0, (+sp.fees_nonsports || 0) - knownNonSports)
   };
 });
-return {rows, completeFeeDays};
+return {rows, feeChartDays};
 });
 ```
 
@@ -480,6 +487,8 @@ const volumeEventMode = view(Inputs.radio(["On", "Off"], {
 
 <h2 id="sports-vs-non-sports-volume" tabindex="-1">Kalshi: sports vs non-sports volume</h2>
 
+<p class="section-intro">In Fees mode, the newest partial trade date is shown as today's running total when both fee inputs contain it.</p>
+
 <p class="section-intro">What's driving the volume — sports, non-sports, and parlays. Switch to a sports-only or non-sports-only view to see the categories inside each.</p>
 
 <div class="instruction-line"><strong>Useful trick:</strong> flip the metric to <em>Fees</em> after you spot a shift — sports and non-sports earn Kalshi very different amounts per contract.</div>
@@ -504,7 +513,7 @@ const tidySports = await (async () => {
   const feeWide = wideNeeded && sportsMetric === "Fees" ? await loadFeeWide() : null;
   const feeWideDaily = feeWide?.rows ?? [];
   // Fees by category stop where feeWideDaily does; on a later day every category but Parlay would read 0.
-  const fd2Cat = feeWide ? fd2.filter(d => feeWide.completeFeeDays.has(+d.date)) : fd2;
+  const fd2Cat = feeWide ? fd2.filter(d => feeWide.feeChartDays.has(+d.date)) : fd2;
   return sportsView === "Sports only"
     ? fd2Cat.flatMap(d => {
         const w  = volWideDaily.find(r => +r.date === +d.date) || {};

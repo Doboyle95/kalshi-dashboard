@@ -493,7 +493,7 @@ const feeRateView = view(Inputs.radio(["Overall", "Sports (excl. parlays)", "Non
 
 <h2 id="fees-by-category-over-time" tabindex="-1">Kalshi: fees by category over time</h2>
 
-<p class="section-intro">The fees Kalshi <em>collected</em>, by category — on a trade-date basis (fees as charged when a trade executes, not when markets settle).</p>
+<p class="section-intro">The fees Kalshi <em>collected</em>, by category — on a trade-date basis (fees as charged when a trade executes, not when markets settle). The newest partial trade date is shown as today so far.</p>
 
 ```js
 // Moved here from categories.md (2026-09-30) with its three charts. These three files are
@@ -607,20 +607,22 @@ const generalColors = {
 ```
 
 ```js
-// The days every chart below takes from the per-market fee file: complete in BOTH sources. The
-// daily totals mark the day in progress, and daily_top_categories_fees.csv is rebuilt once a day
-// (07:21 ET on 2026-10-08), so its newest day holds just the hours before that rebuild; a missed
-// rebuild leaves it further behind. Next to the near-live totals the rest of that day showed up
-// as Other fees (2026-10-07 at 23:00 ET: Other sports $2.95M and Other non-sports $2.41M, against
-// ~$0.3M and ~$0.1M on complete days), and October's fee rates mixed part-day fees with whole-day
-// contracts (Other non-sports 2.6¢ against 0.7¢ in September). The cutoff is the New York date of
-// the rebuild, or without a manifest entry the file's own newest day.
+// Keep complete dates before the per-market fee file's local update date. Also include the
+// newest partial daily-total row when the per-market file has reached that date, so the latest
+// bar is today's fee revenue so far rather than a misleadingly blank or delayed chart.
 const feeFileDay = fileUpdatedDay(freshness, "daily_top_categories_fees.csv") ?? latestDate(topDailyFees);
-const completeFeeDays = new Set(daily.filter(d => !isPartialFee(d) && d.date < feeFileDay).map(d => +d.date));
+const newestPartialFeeRow = daily.filter(isPartialFee).reduce(
+  (latest, row) => !latest || row.date > latest.date ? row : latest,
+  null
+);
+const feeChartDays = new Set(daily.filter(d =>
+  (!isPartialFee(d) && d.date < feeFileDay) ||
+  (d === newestPartialFeeRow && d.date <= feeFileDay)
+).map(d => +d.date));
 ```
 
 ```js
-// wideDailyFees — trade-date fees by display group, on complete fee days (completeFeeDays).
+// wideDailyFees — trade-date fees by display group on available fee dates, including today's partial row.
 // Parlay is a single bucket (no per-leg fee data), derived as the residual
 // total_fees - sports_fees - nonsports_fees so the stack still sums to the day's fees.
 const catFeesTotalByDate = new Map(daily.map(d => [+d.date, +d.fees_total || 0]));
@@ -628,7 +630,7 @@ const catFeesTotalByDate = new Map(daily.map(d => [+d.date, +d.fees_total || 0])
 const sportsByDate = new Map();
 for (const s of sports) if (!Number.isNaN(+s.date) && !sportsByDate.has(+s.date)) sportsByDate.set(+s.date, s);
 const feeColumnGroups = wideColumnGroups(topDailyFees);
-const wideDailyFees = topDailyFees.filter(row => completeFeeDays.has(+row.date)).map(row => {
+const wideDailyFees = topDailyFees.filter(row => feeChartDays.has(+row.date)).map(row => {
   const sp = sportsByDate.get(+row.date) || {};
   const groups = newWideGroups();
   for (const [cat, wg] of feeColumnGroups) groups[wg] += +row[cat] || 0;
@@ -789,7 +791,7 @@ const topDailyVolume = await DataAttachment("data/daily_top_categories.csv").csv
 // wideDaily builds these keys; its leg-based parlay split is left out because the rate uses
 // the single Parlay total.
 const volumeColumnGroups = wideColumnGroups(topDailyVolume);
-const catVolumeDaily = topDailyVolume.filter(row => completeFeeDays.has(+row.date)).map(row => {
+const catVolumeDaily = topDailyVolume.filter(row => feeChartDays.has(+row.date)).map(row => {
   const sp = sportsByDate.get(+row.date) || {};
   const groups = newWideGroups();
   for (const [cat, wg] of volumeColumnGroups) groups[wg] += +row[cat] || 0;
@@ -902,11 +904,11 @@ const nonSportsView = view(hashInput("nonsports", Inputs.radio([...NONSPORTS_VIE
 // one long main-thread task, and these two charts added ~0.6 s to it (CPU profile, 2026-10-07).
 const nonSportsBand = await new Promise(resolve => setTimeout(() =>
   resolve(nonSportsFeeBander(topDailyFees, sports, catLeaderboard, wideCategoryForTicker))));
-// Complete fee days only (completeFeeDays, above wideDailyFees): on the newest day of the per-market
-// file the gap to the near-live non-sports total would land in Everything else.
+// Available fee dates only (feeChartDays, above wideDailyFees). The latest row is partial
+// and represents fees through the per-market file's update time.
 const nonSportsRowsIn = range => {
   const inRange = inDateRange(range);
-  return topDailyFees.filter(d => completeFeeDays.has(+d.date) && inRange(d)).map(nonSportsBand).filter(Boolean);
+  return topDailyFees.filter(d => feeChartDays.has(+d.date) && inRange(d)).map(nonSportsBand).filter(Boolean);
 };
 ```
 
