@@ -736,7 +736,7 @@ Plot.plot({
 
 </div>
 
-<div class="chart-note"><strong>Reading note:</strong> these are trade-date fees (charged when a trade executes), so they reconcile with the daily fee totals above. Parlay is one bucket — we don't have per-leg fee data to split it. Each day is added the morning after it ends.</div>
+<div class="chart-note"><strong>Reading note:</strong> these are trade-date fees (charged when a trade executes), so they reconcile with the daily fee totals above. Parlay is one bucket — we don't have per-leg fee data to split it. The newest trade date is shown as a partial total through the last fee refresh.</div>
 
 <h3 id="daily-view" tabindex="-1">Kalshi: daily fees by category</h3>
 
