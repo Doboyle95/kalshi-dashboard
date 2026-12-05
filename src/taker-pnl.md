@@ -84,7 +84,7 @@ display(provPnlDays.length
       <strong>fraction of the eventual figure</strong>, not a small result — and it can
       still change sign as the rest resolve. The same applies to maker P&L below.
     </div>`
-  : html``);
+  : html`<span></span>`);  // not html``: that is null, which prints as the word "null"
 ```
 
 ```js

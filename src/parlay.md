@@ -85,7 +85,7 @@ const provSpan = provDays.length === 1
   : (provDays.length ? `${fmtDate(provDays[0].date)}–${fmtDate(provDays[provDays.length-1].date)}` : "");
 const provNote = provDays.length
   ? html`<p class="chart-note">○ The most recent ${provDays.length === 1 ? "day" : provDays.length + " days"} (<strong>${provSpan}</strong>) ${provDays.length === 1 ? "is" : "are"} <strong>provisional</strong> — covering only the parlays that have settled so far. Numerator and denominator move together, so the win rate stays honest; the figures fill in as the rest resolve.</p>`
-  : html``;
+  : html`<span></span>`;  // not html``: that is null, which prints as the word "null"
 ```
 
 <h2 id="daily-p-and-l" tabindex="-1">Kalshi parlays: bettors' daily P&amp;L</h2>

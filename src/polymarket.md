@@ -218,7 +218,7 @@ polymarketProductView === "Sports vs non-sports" ? Plot.plot({
     })),
     Plot.ruleY([0])
   ]
-}) : null
+}) : html`<span></span>`
 ```
 
 <h2 hidden>Volume by sport</h2>
@@ -275,7 +275,7 @@ polymarketProductView === "Sport trend" ? Plot.plot({
     })),
     Plot.ruleY([0])
   ]
-}) : null
+}) : html`<span></span>`
 ```
 
 <h2 hidden>Sport breakdown (all time)</h2>
@@ -306,7 +306,7 @@ polymarketProductView === "All-time sport mix" ? Plot.plot({
     }),
     Plot.ruleX([0])
   ]
-}) : null
+}) : html`<span></span>`
 ```
 
 <h2 hidden>Contract types</h2>
@@ -414,13 +414,13 @@ polymarketProductView === "Contract types" ? (mtFrom ? Plot.plot({
     })),
     Plot.ruleY([0])
   ]
-}) : html`<p class="chart-note">No day yet carries granular contract types for 90% of its volume.</p>`) : null
+}) : html`<p class="chart-note">No day yet carries granular contract types for 90% of its volume.</p>`) : html`<span></span>`
 ```
 
 ```js
 polymarketProductView === "Contract types" && mtFrom
   ? html`<p class="chart-note">Starts ${fmtDate(mtFrom)}, the first day the venue tagged 90% of its volume with a specific contract type &mdash; earlier days carry one generic label and would chart its metadata rollout, not its book. <strong>Other contract types</strong> is a real residual and includes the venue's own unclassified bucket.</p>`
-  : null
+  : html`<span></span>`
 ```
 
 <h2 id="settlements" tabindex="-1">Polymarket US: yes/no markets settled each day, by outcome</h2>

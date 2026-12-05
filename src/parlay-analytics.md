@@ -575,7 +575,7 @@ _Top 20 underlying games by parlay volume touching them. A parlay's volume is co
 
 ```js
 display(
-  gamesMaxDate == null ? html`` :
+  gamesMaxDate == null ? html`<span></span>` :
   gamesPipelineStuck
     ? html`<div class="chart-note" style="color:var(--accent-warning);font-weight:650;">⚠ Stuck: the most recent game in this ranking is ${fmtFreshDate(gamesMaxDate)} — ${gamesStaleDays} days behind today, AND the file itself hasn't rebuilt in over 36h. Both signals stale together means the pipeline is genuinely stuck (see the freshness panel above), not just a quiet stretch.</div>`
     : gamesStaleDays > 3
