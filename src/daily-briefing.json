@@ -1,149 +1,151 @@
 {
   "status": "ready",
-  "generated_at": "2026-12-14T08:10:56.545Z",
-  "data_through": "2026-12-13",
-  "service_through": "2026-12-14",
+  "generated_at": "2026-12-15T14:21:27.342Z",
+  "data_through": "2026-12-14",
+  "service_through": null,
   "title": "What changed in prediction markets",
-  "insights": "- **Kalshi set a new daily record** with 6.11B contracts on Dec. 13, 47% above its recent seven-day average and ahead of the previous high, 5.66B on Nov. 29; parlays accounted for 4.69B contracts, about 77% of the day’s total, versus a 30-day average of 2.96B.\n- **Polymarket US traded above its recent pace:** 700.5M contracts on Dec. 5 was 24% above its seven-day average of 563.4M, or about 9.5% of the market.\n- **Underdog Exchange also ran hot:** its 134.5M contracts on Dec. 12 was 44% above its seven-day average of 93.4M, representing about 1.8% of the market.\n- **DKeX fell below its recent pace:** 118.7M contracts on Dec. 11 was 38% under its seven-day average of 191.8M, or about 1.6% of the market.",
+  "insights": "- **Kalshi ran below its recent pace:** 3.90B contracts traded on Dec. 14, 8% below its seven-day average of 4.24B; taker-side dollar flow was $811.8M, 12% below its 30-day daily average of $923.7M.\n- **Polymarket US traded well above its weekly average:** 700.5M contracts on Dec. 5 was 24% above its seven-day average of 563.4M, about 13.7% of the market.\n- **DKeX activity fell short of its recent average:** 118.7M contracts on Dec. 11 was 38% below its seven-day average of 191.8M, about 2.3% of the market.\n- **Rothera picked up pace:** 61.6M contracts on Dec. 14 was 16% above its seven-day average of 53.0M, about 1.2% of the market.",
   "coverage": {
     "venues_expected": 10,
     "venues_covered": 10,
     "venues_missing": [],
-    "degraded": false
+    "degraded": true
   },
-  "notes": [],
+  "notes": [
+    "health check failed: /health: duckdb health refresh still running after 15s; serving stale db fields (server alive)"
+  ],
   "evidence": [
     {
       "label": "Additional context 1",
       "source": "llm_generated",
-      "summary": "date                 market_type    contracts         prior_30_day_avg    pct_change_vs_prior_30_day_avg    pct_of_sports_market_type_volume    sports_market_type_total      kalshi_total_contracts  pct_of_kalshi_total\n-------------------  -------------  ----------------  ------------------  --------------------------------  ----------------------------------  --------------------------  ------------------------  ---------------------\n2026-12-13 00:00:00  Parlay         4,689,036,601.00  2,955,145,147.10    58.67                             84.75                               5,532,695,762.00                       6,114,122,869  76.69\n2026-12-13 00:00:00  Moneyline      488,711,724.00    383,139,252.27      27.55                             8.83                                5,532,695,762.00                       6,114,122,869  7.99\n2026-12-13 00:00:00  Spread         99,189,603.00     70,233,964.47       41.23                             1.79                                5,532,695,762.00                       6,114,122,869  1.62\n2026-12-13 00:00:00  Over/Under     85,656,803.00     66,697,894.03       28.43                             1.55                                5,532,695,762.00                       6,114,122,869  1.40\n2026-12-13 00:00:00  Other          68,779,476.00     25,983,784.90       164.70                            1.24                                5,532,695,762.00                       6,114,122,869  1.12\n2026-12-13 00:00:00  Player Prop    49,591,081.00     20,383,084.37       143.30                            0.8963                              5,532,695,762.00                       6,114,122,869  0.8111\n2026-12-13 00:00:00  Game Prop      25,386,060.00     10,747,921.53       136.20                            0.4588                              5,532,695,762.00                       6,114,122,869  0.4152\n2026-12-13 00:00:00  Futures/Award  14,842,080.00     13,768,176.57       7.80                              0.2683                              5,532,695,762.00                       6,114,122,869  0.2428\n2026-12-13 00:00:00  Esports        7,326,286.00      7,626,698.30        -3.94                             0.1324                              5,532,695,762.00                       6,114,122,869  0.1198\n2026-12-13 00:00:00  Cricket        4,165,409.00      3,152,521.57        32.13                             0.07529                             5,532,695,762.00                       6,114,122,869  0.06813",
-      "sql": "WITH latest AS (\n    SELECT MAX(date) AS latest_date\n    FROM sports_market_type_daily\n    WHERE date <= DATE '2026-12-13'\n),\ndaily AS (\n    SELECT\n        s.date,\n        CASE WHEN s.market_type LIKE 'Parlay%' THEN 'Parlay' ELSE s.market_type END AS market_type,\n        SUM(s.contracts) AS contracts\n    FROM sports_market_type_daily s\n    CROSS JOIN latest l\n    WHERE s.date BETWEEN l.latest_date - INTERVAL 30 DAY AND l.latest_date\n    GROUP BY 1, 2\n),\nmarket_types AS (\n    SELECT DISTINCT market_type\n    FROM daily\n),\ncalendar AS (\n    SELECT CAST(d AS DATE) AS date\n    FROM latest\n    CROSS JOIN generate_series(\n        latest_date - INTERVAL 30 DAY,\n        latest_date - INTERVAL 1 DAY,\n        INTERVAL 1 DAY\n    ) AS dates(d)\n),\nbaseline AS (\n    SELECT\n        mt.market_type,\n        AVG(COALESCE(d.contracts, 0)) AS prior_30_day_avg\n    FROM market_types mt\n    CROSS JOIN calendar c\n    LEFT JOIN daily d\n        ON d.date = c.date\n       AND d.market_type = mt.market_type\n    GROUP BY mt.market_type\n),\nlatest_mix AS (\n    SELECT d.market_type, d.contracts\n    FROM daily d\n    CROSS JOIN latest l\n    WHERE d.date = l.latest_date\n),\ntotals AS (\n    SELECT SUM(contracts) AS sports_market_type_total\n    FROM latest_mix\n)\nSELECT\n    l.latest_date AS date,\n    m.market_type,\n    m.contracts,\n    b.prior_30_day_avg,\n    (m.contracts - b.prior_30_day_avg) / NULLIF(b.prior_30_day_avg, 0) * 100 AS pct_change_vs_prior_30_day_avg,\n    m.contracts * 100.0 / NULLIF(t.sports_market_type_total, 0) AS pct_of_sports_market_type_volume,\n    t.sports_market_type_total,\n    o.contracts_total AS kalshi_total_contracts,\n    m.contracts * 100.0 / NULLIF(o.contracts_total, 0) AS pct_of_kalshi_total\nFROM latest_mix m\nJOIN baseline b USING (market_type)\nCROSS JOIN latest l\nCROSS JOIN totals t\nJOIN daily_overall o ON o.date = l.latest_date\nORDER BY m.contracts DESC;"
+      "summary": "date                 taker_side_dollars    taker_yes_dollars    taker_no_dollars    avg_notional_total_previous_30_days    pct_change_vs_previous_30_day_daily_average\n-------------------  --------------------  -------------------  ------------------  -------------------------------------  ---------------------------------------------\n2026-12-14 00:00:00  811,846,383.89        337,528,323.82       474,318,060.06      923,743,803.97                         -12.11",
+      "sql": "WITH latest AS (\n    SELECT MAX(date) AS date\n    FROM taker_notional_daily\n    WHERE date <= DATE '2026-12-14'\n),\nbaseline AS (\n    SELECT AVG(t.notional_total) AS avg_notional_total_previous_30_days\n    FROM taker_notional_daily t\n    CROSS JOIN latest l\n    WHERE t.date >= l.date - INTERVAL 30 DAY\n      AND t.date < l.date\n)\nSELECT\n    l.date,\n    t.notional_total AS taker_side_dollars,\n    t.notional_yes AS taker_yes_dollars,\n    t.notional_no AS taker_no_dollars,\n    b.avg_notional_total_previous_30_days,\n    (t.notional_total / NULLIF(b.avg_notional_total_previous_30_days, 0) - 1) * 100\n        AS pct_change_vs_previous_30_day_daily_average\nFROM latest l\nJOIN taker_notional_daily t ON t.date = l.date\nCROSS JOIN baseline b;"
     }
   ],
   "anchor": {
     "question": "Build the anchor table for today's Predict Charts industry briefing. For each prediction-market venue, use its latest complete reported day and return venue, report date, reported contract volume, the average of its prior seven complete reported days, and percent change versus that average. Use daily_overall for Kalshi and exclude rows where is_partial is true. Use competitor_daily only for platforms other than Kalshi, add ProphetX from prophetx_daily, and add CME from cme_daily. Never use competitor_daily's Kalshi row; it is not the authoritative Kalshi total. In competitor_daily the `complete` column is only populated for Polymarket_US and is NULL for every other platform, where NULL means the row IS complete. Filter it as COALESCE(complete, TRUE) or omit the filter entirely; never write `complete = TRUE`, which silently discards every platform whose flag is NULL. Exclude partial days. CME is the sparse bulletin series; a normal seven-day lookback spanning seven calendar days is regular, not sparse. Resolve the latest complete reported day SEPARATELY FOR EACH VENUE. Do not filter the whole result to one shared calendar date, and do not require a venue to have a row on the newest date any venue reported: a venue whose most recent complete day is a few days old is reporting normally and still belongs in the table, on its own date. Each venue's prior-seven-day baseline is its own prior seven REPORTED days, which for an irregular reporter spans more than seven calendar days. Every one of these ten venues must appear in the result: Kalshi, Polymarket US, ForecastEx, DKeX, Underdog Exchange, OG/Crypto.com, ProphetX, Novig, Rothera, CME. OG/Crypto.com is the platform stored as 'Crypto.com/Nadex'.",
-    "sql": "WITH venue_days AS (\n    SELECT\n        'Kalshi' AS venue,\n        date AS report_date,\n        contracts_total AS reported_contract_volume\n    FROM daily_overall\n    WHERE is_partial IS NOT TRUE\n\n    UNION ALL\n\n    SELECT\n        CASE\n            WHEN platform = 'Polymarket_US' THEN 'Polymarket US'\n            WHEN platform = 'Crypto.com/Nadex' THEN 'OG/Crypto.com'\n            ELSE platform\n        END AS venue,\n        date AS report_date,\n        contracts AS reported_contract_volume\n    FROM competitor_daily\n    WHERE platform IN (\n        'Polymarket_US',\n        'ForecastEx',\n        'DKeX',\n        'Underdog Exchange',\n        'Crypto.com/Nadex',\n        'Novig',\n        'Rothera'\n    )\n      AND COALESCE(complete, TRUE)\n\n    UNION ALL\n\n    SELECT\n        'ProphetX' AS venue,\n        date AS report_date,\n        contracts AS reported_contract_volume\n    FROM prophetx_daily\n    WHERE complete = TRUE\n\n    UNION ALL\n\n    SELECT\n        'CME' AS venue,\n        date AS report_date,\n        cme_total_vol AS reported_contract_volume\n    FROM cme_daily\n),\nranked_days AS (\n    SELECT\n        venue,\n        report_date,\n        reported_contract_volume,\n        ROW_NUMBER() OVER (\n            PARTITION BY venue\n            ORDER BY report_date DESC\n        ) AS day_rank\n    FROM venue_days\n),\nlatest AS (\n    SELECT\n        venue,\n        report_date,\n        reported_contract_volume\n    FROM ranked_days\n    WHERE day_rank = 1\n),\nbaselines AS (\n    SELECT\n        venue,\n        AVG(reported_contract_volume) AS prior_seven_reported_day_average\n    FROM ranked_days\n    WHERE day_rank BETWEEN 2 AND 8\n    GROUP BY venue\n)\nSELECT\n    l.venue,\n    l.report_date,\n    l.reported_contract_volume,\n    b.prior_seven_reported_day_average,\n    (l.reported_contract_volume - b.prior_seven_reported_day_average)\n        / NULLIF(b.prior_seven_reported_day_average, 0) * 100\n        AS percent_change_vs_prior_seven_reported_days\nFROM latest l\nLEFT JOIN baselines b USING (venue)\nORDER BY l.venue;",
+    "sql": "WITH venue_days AS (\n    SELECT\n        'Kalshi' AS venue,\n        date AS report_date,\n        contracts_total AS volume\n    FROM daily_overall\n    WHERE is_partial = FALSE\n\n    UNION ALL\n\n    SELECT\n        CASE platform\n            WHEN 'Polymarket_US' THEN 'Polymarket US'\n            WHEN 'Crypto.com/Nadex' THEN 'OG/Crypto.com'\n            ELSE platform\n        END AS venue,\n        date AS report_date,\n        contracts AS volume\n    FROM competitor_daily\n    WHERE platform IN (\n        'Polymarket_US',\n        'ForecastEx',\n        'DKeX',\n        'Underdog Exchange',\n        'Crypto.com/Nadex',\n        'Novig',\n        'Rothera'\n    )\n      AND COALESCE(complete, TRUE)\n\n    UNION ALL\n\n    SELECT\n        'ProphetX' AS venue,\n        date AS report_date,\n        contracts AS volume\n    FROM prophetx_daily\n    WHERE COALESCE(complete, TRUE)\n\n    UNION ALL\n\n    SELECT\n        'CME' AS venue,\n        date AS report_date,\n        cme_total_vol AS volume\n    FROM cme_daily\n),\nranked_days AS (\n    SELECT\n        venue,\n        report_date,\n        volume,\n        ROW_NUMBER() OVER (\n            PARTITION BY venue\n            ORDER BY report_date DESC\n        ) AS day_rank\n    FROM venue_days\n)\nSELECT\n    venue,\n    MAX(report_date) FILTER (WHERE day_rank = 1) AS report_date,\n    MAX(volume) FILTER (WHERE day_rank = 1) AS reported_contract_volume,\n    AVG(volume) FILTER (WHERE day_rank BETWEEN 2 AND 8) AS prior_7_reported_day_avg,\n    (\n        MAX(volume) FILTER (WHERE day_rank = 1)\n        / NULLIF(AVG(volume) FILTER (WHERE day_rank BETWEEN 2 AND 8), 0) - 1\n    ) * 100 AS pct_change_vs_prior_7_reported_day_avg\nFROM ranked_days\nGROUP BY venue\nORDER BY venue;",
     "rows": [
       {
         "venue": "CME",
         "report_date": "2026-11-19T00:00:00",
         "reported_contract_volume": 31117,
-        "prior_seven_reported_day_average": 185182,
-        "percent_change_vs_prior_seven_reported_days": -83.19653098033287,
+        "prior_7_reported_day_avg": 185182,
+        "pct_change_vs_prior_7_reported_day_avg": -83.19653098033287,
         "reporting_density": "sparse bulletin",
-        "days_behind_newest_venue": 24,
-        "reporting_recency": "24 days behind — state this date explicitly",
-        "approx_market_share_pct": 0
+        "days_behind_newest_venue": 25,
+        "reporting_recency": "25 days behind — state this date explicitly",
+        "approx_market_share_pct": 0.001
       },
       {
         "venue": "DKeX",
         "report_date": "2026-12-11T00:00:00",
         "reported_contract_volume": 118657839,
-        "prior_seven_reported_day_average": 191818528.14285713,
-        "percent_change_vs_prior_seven_reported_days": -38.14057476677675,
+        "prior_7_reported_day_avg": 191818528.14285713,
+        "pct_change_vs_prior_7_reported_day_avg": -38.14057476677676,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 2,
-        "reporting_recency": "2 days behind — normal reporting lag",
-        "approx_market_share_pct": 1.615
+        "days_behind_newest_venue": 3,
+        "reporting_recency": "3 days behind — normal reporting lag",
+        "approx_market_share_pct": 2.32
       },
       {
         "venue": "ForecastEx",
         "report_date": "2026-12-06T00:00:00",
         "reported_contract_volume": 194503,
-        "prior_seven_reported_day_average": 358272.85714285716,
-        "percent_change_vs_prior_seven_reported_days": -45.710930615532455,
+        "prior_7_reported_day_avg": 358272.85714285716,
+        "pct_change_vs_prior_7_reported_day_avg": -45.710930615532455,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 7,
-        "reporting_recency": "7 days behind — state this date explicitly",
-        "approx_market_share_pct": 0.003
+        "days_behind_newest_venue": 8,
+        "reporting_recency": "8 days behind — state this date explicitly",
+        "approx_market_share_pct": 0.004
       },
       {
         "venue": "Kalshi",
-        "report_date": "2026-12-13T00:00:00",
-        "reported_contract_volume": 6114122869,
-        "prior_seven_reported_day_average": 4157970260.142857,
-        "percent_change_vs_prior_seven_reported_days": 47.0458537813095,
+        "report_date": "2026-12-14T00:00:00",
+        "reported_contract_volume": 3898956899,
+        "prior_7_reported_day_avg": 4244929708.142857,
+        "pct_change_vs_prior_7_reported_day_avg": -8.150260026195323,
         "reporting_density": "regular",
         "days_behind_newest_venue": 0,
         "reporting_recency": "current",
-        "approx_market_share_pct": 83.195,
-        "all_time_rank": 1,
-        "highest_earlier_day": "2026-11-29",
-        "highest_earlier_day_contracts": 5664559698
+        "approx_market_share_pct": 76.245,
+        "all_time_rank": "below its 5 biggest days",
+        "highest_earlier_day": "2026-12-13",
+        "highest_earlier_day_contracts": 6114122869
       },
       {
         "venue": "Novig",
         "report_date": "2026-11-06T00:00:00",
         "reported_contract_volume": 106096449.58,
-        "prior_seven_reported_day_average": 122667493.46142857,
-        "percent_change_vs_prior_seven_reported_days": -13.508912111780575,
+        "prior_7_reported_day_avg": 122667493.46142857,
+        "pct_change_vs_prior_7_reported_day_avg": -13.50891211178058,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 37,
-        "reporting_recency": "37 days behind — state this date explicitly",
-        "approx_market_share_pct": 1.444
+        "days_behind_newest_venue": 38,
+        "reporting_recency": "38 days behind — state this date explicitly",
+        "approx_market_share_pct": 2.075
       },
       {
         "venue": "OG/Crypto.com",
         "report_date": "2026-11-30T00:00:00",
         "reported_contract_volume": 112817450,
-        "prior_seven_reported_day_average": 174819181,
-        "percent_change_vs_prior_seven_reported_days": -35.46620607952625,
+        "prior_7_reported_day_avg": 174819181,
+        "pct_change_vs_prior_7_reported_day_avg": -35.46620607952625,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 13,
-        "reporting_recency": "13 days behind — state this date explicitly",
-        "approx_market_share_pct": 1.535
+        "days_behind_newest_venue": 14,
+        "reporting_recency": "14 days behind — state this date explicitly",
+        "approx_market_share_pct": 2.206
       },
       {
         "venue": "Polymarket US",
         "report_date": "2026-12-05T00:00:00",
         "reported_contract_volume": 700458903.21,
-        "prior_seven_reported_day_average": 563356199.802857,
-        "percent_change_vs_prior_seven_reported_days": 24.33677013852359,
+        "prior_7_reported_day_avg": 563356199.802857,
+        "pct_change_vs_prior_7_reported_day_avg": 24.336770138523576,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 8,
-        "reporting_recency": "8 days behind — state this date explicitly",
-        "approx_market_share_pct": 9.531
+        "days_behind_newest_venue": 9,
+        "reporting_recency": "9 days behind — state this date explicitly",
+        "approx_market_share_pct": 13.698
       },
       {
         "venue": "ProphetX",
-        "report_date": "2026-12-12T00:00:00",
-        "reported_contract_volume": 17366096.45,
-        "prior_seven_reported_day_average": 12376534.028571429,
-        "percent_change_vs_prior_seven_reported_days": 40.314698847917235,
+        "report_date": "2026-12-14T00:00:00",
+        "reported_contract_volume": 10882513.41,
+        "prior_7_reported_day_avg": 11777662.621428574,
+        "pct_change_vs_prior_7_reported_day_avg": -7.600397805587644,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 1,
-        "reporting_recency": "1 day behind — normal reporting lag",
-        "approx_market_share_pct": 0.236
+        "days_behind_newest_venue": 0,
+        "reporting_recency": "current",
+        "approx_market_share_pct": 0.213
       },
       {
         "venue": "Rothera",
-        "report_date": "2026-12-12T00:00:00",
-        "reported_contract_volume": 44932993,
-        "prior_seven_reported_day_average": 60895927.28571428,
-        "percent_change_vs_prior_seven_reported_days": -26.213467792055557,
+        "report_date": "2026-12-14T00:00:00",
+        "reported_contract_volume": 61615747,
+        "prior_7_reported_day_avg": 53016605.571428575,
+        "pct_change_vs_prior_7_reported_day_avg": 16.21971330659018,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 1,
-        "reporting_recency": "1 day behind — normal reporting lag",
-        "approx_market_share_pct": 0.611
+        "days_behind_newest_venue": 0,
+        "reporting_recency": "current",
+        "approx_market_share_pct": 1.205
       },
       {
         "venue": "Underdog Exchange",
-        "report_date": "2026-12-12T00:00:00",
-        "reported_contract_volume": 134484669.259996,
-        "prior_seven_reported_day_average": 93390831.58856057,
-        "percent_change_vs_prior_seven_reported_days": 44.002004235787325,
+        "report_date": "2026-12-14T00:00:00",
+        "reported_contract_volume": 104004352.039995,
+        "prior_7_reported_day_avg": 103713368.57569727,
+        "pct_change_vs_prior_7_reported_day_avg": 0.2805650499003276,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 1,
-        "reporting_recency": "1 day behind — normal reporting lag",
-        "approx_market_share_pct": 1.83
+        "days_behind_newest_venue": 0,
+        "reporting_recency": "current",
+        "approx_market_share_pct": 2.034
       }
     ],
     "columns": [
       "venue",
       "report_date",
       "reported_contract_volume",
-      "prior_seven_reported_day_average",
-      "percent_change_vs_prior_seven_reported_days",
+      "prior_7_reported_day_avg",
+      "pct_change_vs_prior_7_reported_day_avg",
       "reporting_density",
       "days_behind_newest_venue",
       "reporting_recency",
@@ -153,5 +155,5 @@
       "highest_earlier_day_contracts"
     ]
   },
-  "model": "gpt-6-luna"
+  "model": null
 }
