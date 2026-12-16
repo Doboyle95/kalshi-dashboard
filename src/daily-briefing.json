@@ -1,10 +1,10 @@
 {
   "status": "ready",
-  "generated_at": "2026-12-15T14:21:27.342Z",
-  "data_through": "2026-12-14",
+  "generated_at": "2026-12-16T08:49:05.008Z",
+  "data_through": "2026-12-15",
   "service_through": null,
   "title": "What changed in prediction markets",
-  "insights": "- **Kalshi ran below its recent pace:** 3.90B contracts traded on Dec. 14, 8% below its seven-day average of 4.24B; taker-side dollar flow was $811.8M, 12% below its 30-day daily average of $923.7M.\n- **Polymarket US traded well above its weekly average:** 700.5M contracts on Dec. 5 was 24% above its seven-day average of 563.4M, about 13.7% of the market.\n- **DKeX activity fell short of its recent average:** 118.7M contracts on Dec. 11 was 38% below its seven-day average of 191.8M, about 2.3% of the market.\n- **Rothera picked up pace:** 61.6M contracts on Dec. 14 was 16% above its seven-day average of 53.0M, about 1.2% of the market.",
+  "insights": "- **Polymarket US traded above its recent pace:** On Dec.  5, it recorded 700.5M contracts, 24% above its seven-day average of 563.4M and about 16.9% of the market.\n- **Rothera also ran ahead of its average:** It traded 61.6M contracts on Dec. 14, 16% above its seven-day average of 53.0M, with about a 1.5% market share.\n- **Kalshi’s volume fell below its recent average:** It traded 2.93B contracts on Dec. 15, 33% below its seven-day average of 4.35B and outside its five biggest days; parlays accounted for 1.82B, 38% below their prior-30-day daily average, while non-sports volume was near its average.",
   "coverage": {
     "venues_expected": 10,
     "venues_covered": 10,
@@ -18,8 +18,20 @@
     {
       "label": "Additional context 1",
       "source": "llm_generated",
-      "summary": "date                 taker_side_dollars    taker_yes_dollars    taker_no_dollars    avg_notional_total_previous_30_days    pct_change_vs_previous_30_day_daily_average\n-------------------  --------------------  -------------------  ------------------  -------------------------------------  ---------------------------------------------\n2026-12-14 00:00:00  811,846,383.89        337,528,323.82       474,318,060.06      923,743,803.97                         -12.11",
-      "sql": "WITH latest AS (\n    SELECT MAX(date) AS date\n    FROM taker_notional_daily\n    WHERE date <= DATE '2026-12-14'\n),\nbaseline AS (\n    SELECT AVG(t.notional_total) AS avg_notional_total_previous_30_days\n    FROM taker_notional_daily t\n    CROSS JOIN latest l\n    WHERE t.date >= l.date - INTERVAL 30 DAY\n      AND t.date < l.date\n)\nSELECT\n    l.date,\n    t.notional_total AS taker_side_dollars,\n    t.notional_yes AS taker_yes_dollars,\n    t.notional_no AS taker_no_dollars,\n    b.avg_notional_total_previous_30_days,\n    (t.notional_total / NULLIF(b.avg_notional_total_previous_30_days, 0) - 1) * 100\n        AS pct_change_vs_previous_30_day_daily_average\nFROM latest l\nJOIN taker_notional_daily t ON t.date = l.date\nCROSS JOIN baseline b;"
+      "summary": "date                 kalshi_category           latest_contracts  prior_30_day_daily_avg    pct_change_vs_30_day_avg\n-------------------  ----------------------  ------------------  ------------------------  --------------------------\n2026-12-15 00:00:00  Sports                          85,788,736  3,536,842,172.17          -97.57\n2026-12-15 00:00:00  Crypto                          28,522,054  580,279,374.07            -95.08\n2026-12-15 00:00:00  Commodities                      3,565,068  51,619,023.63             -93.09\n2026-12-15 00:00:00  Entertainment                      236,358  4,578,518.87              -94.84\n2026-12-15 00:00:00  Climate and Weather                227,473  3,153,104.63              -92.79\n2026-12-15 00:00:00  Financials                         215,743  8,877,096.73              -97.57\n2026-12-15 00:00:00  Elections                           61,195  6,635,635.47              -99.08\n2026-12-15 00:00:00  Politics                            43,952  2,166,342.87              -97.97\n2026-12-15 00:00:00  Science and Technology              20,519  790,907.17                -97.41\n2026-12-15 00:00:00  Economics                           12,467  4,267,200.43              -99.71",
+      "sql": "WITH latest AS (\n    SELECT MAX(date) AS date\n    FROM category_daily\n    WHERE date <= DATE '2026-12-15'\n),\ndaily AS (\n    SELECT date, kalshi_category, contracts\n    FROM category_daily\n    WHERE date BETWEEN (SELECT date - INTERVAL 30 DAY FROM latest)\n                   AND (SELECT date FROM latest)\n      AND kalshi_category IS NOT NULL\n      AND kalshi_category <> ''\n),\nsummary AS (\n    SELECT\n        kalshi_category,\n        MAX(contracts) FILTER (WHERE date = (SELECT date FROM latest)) AS latest_contracts,\n        AVG(contracts) FILTER (WHERE date < (SELECT date FROM latest)) AS prior_30_day_daily_avg,\n        SUM(contracts) FILTER (WHERE date = (SELECT date FROM latest)) * 1.0\n            / NULLIF(SUM(contracts) FILTER (WHERE date = (SELECT date FROM latest)), 0) AS latest_day_share\n    FROM daily\n    GROUP BY kalshi_category\n)\nSELECT\n    (SELECT date FROM latest) AS date,\n    kalshi_category,\n    latest_contracts,\n    prior_30_day_daily_avg,\n    (latest_contracts / NULLIF(prior_30_day_daily_avg, 0) - 1) * 100 AS pct_change_vs_30_day_avg\nFROM summary\nWHERE latest_contracts IS NOT NULL\nORDER BY latest_contracts DESC\nLIMIT 15;"
+    },
+    {
+      "label": "Additional context 2",
+      "source": "llm_generated",
+      "summary": "date                 sports_excluding_parlays    nonsports       parlays           avg_sports_excluding_parlays_prior_30_days    avg_nonsports_prior_30_days    avg_parlays_prior_30_days\n-------------------  --------------------------  --------------  ----------------  --------------------------------------------  -----------------------------  ---------------------------\n2026-12-15 00:00:00  371,102,617.00              730,434,364.00  1,824,873,399.00  597,833,701.97                                705,606,175.80                 2,940,152,691.63",
+      "sql": "WITH latest AS (\n    SELECT MAX(date) AS date\n    FROM daily_sports_vs_nonsports\n    WHERE date <= DATE '2026-12-15'\n),\ndaily AS (\n    SELECT *\n    FROM daily_sports_vs_nonsports\n    WHERE date BETWEEN (SELECT date - INTERVAL 30 DAY FROM latest)\n                   AND (SELECT date FROM latest)\n)\nSELECT\n    (SELECT date FROM latest) AS date,\n    SUM(contracts_sports_nonparlay) FILTER (WHERE date = (SELECT date FROM latest)) AS sports_excluding_parlays,\n    SUM(contracts_nonsports) FILTER (WHERE date = (SELECT date FROM latest)) AS nonsports,\n    SUM(contracts_parlay) FILTER (WHERE date = (SELECT date FROM latest)) AS parlays,\n    AVG(contracts_sports_nonparlay) FILTER (WHERE date < (SELECT date FROM latest)) AS avg_sports_excluding_parlays_prior_30_days,\n    AVG(contracts_nonsports) FILTER (WHERE date < (SELECT date FROM latest)) AS avg_nonsports_prior_30_days,\n    AVG(contracts_parlay) FILTER (WHERE date < (SELECT date FROM latest)) AS avg_parlays_prior_30_days\nFROM daily;"
+    },
+    {
+      "label": "Additional context 3",
+      "source": "llm_generated",
+      "summary": "date                   max_trade_contracts  max_trade_ticker                                     max_taker_loss_usd    max_taker_loss_ticker                               max_taker_loss_series    max_taker_loss_contracts    max_taker_loss_price\n-------------------  ---------------------  ---------------------------------------------------  --------------------  --------------------------------------------------  -----------------------  --------------------------  ----------------------\n2026-11-27 00:00:00              1,671,322  KXNFLGAME-26NOV27DENPIT-DEN                          1,153,212.18          KXNFLGAME-26NOV27DENPIT-DEN                         KXNFLGAME                1671322                     69.00\n2026-12-09 00:00:00              1,648,667  KXMVECROSSCATEGORY-S20263YUT6Q2H265GEIRS-44NG55SRO   118,873.92            KXUCLGAME-26DEC09ARSRMA-ARS                         KXUCLGAME                270168                      44.00\n2026-12-02 00:00:00              1,500,000  KXONIONACT-30JAN01-27JAN01                           156,000.00            KXNFLTOTAL-26DEC06PHIARI-39                         KXNFLTOTAL               300000                      48.00\n2026-12-13 00:00:00              1,500,000  KXMVECROSSCATEGORY0-S2026K2IZRBO5ZFFSKUCB-IXHGAG6CG  145,862.62            KXMVECROSSCATEGORY-S2026AC6M7BYCP5AIIGV3-4SJCSV6SE  KXMVECROSSCATEGORY       244326                      59.70\n2026-11-16 00:00:00              1,448,062  KXNFLGAME-26NOV16LACBAL-BAL                          217,209.30            KXNFLGAME-26NOV16LACBAL-BAL                         KXNFLGAME                1448062                     15.00\n2026-12-12 00:00:00              1,428,571  KXMVECROSSCATEGORY-S20262K2FFDIAR3BEMKR2-FUQ3RCR5I   197,650.00            KXUFCFIGHT-26DEC12OLILOP-OLI                        KXUFCFIGHT               335000                      59.00\n2026-12-06 00:00:00              1,250,000  KXMVECROSSCATEGORY0-S2026W4UBOQXPPRQYKEEO-SU4EZT2XS  190,000.00            KXNFLGAME-26DEC06BUFNE-BUF                          KXNFLGAME                500000                      38.00\n2026-11-29 00:00:00              1,200,000  KXMVECROSSCATEGORY-S2026GLPAZ6GCBUMHOK6A-N5HD5TCDA   459,000.00            KXNFLGAME-26NOV29SEASF-SEA                          KXNFLGAME                900000                      51.00\n2026-12-14 00:00:00              1,132,667  KXMVECROSSCATEGORY0-S2026SHGVGPTGSAXEV6J6-OQ4HSAOC4  nan                   nan                                                 nan                      <NA>                        nan\n2026-12-05 00:00:00              1,111,000  KXMVECROSSCATEGORY-S2026ZFMTCCNZCJPQSTN7-T6DNSILMP   153,353.91            KXNCAAFSPREAD-26DEC05INDUCLA-IND14                  KXNCAAFSPREAD            289347                      53.00",
+      "sql": "WITH latest AS (\n    SELECT MAX(date) AS date\n    FROM extreme_trades_daily\n    WHERE date <= DATE '2026-12-15'\n)\nSELECT\n    date,\n    max_trade_contracts,\n    max_trade_ticker,\n    max_taker_loss_usd,\n    max_taker_loss_ticker,\n    max_taker_loss_series,\n    max_taker_loss_contracts,\n    max_taker_loss_price\nFROM extreme_trades_daily\nWHERE date BETWEEN (SELECT date - INTERVAL 30 DAY FROM latest)\n               AND (SELECT date FROM latest)\nORDER BY max_trade_contracts DESC\nLIMIT 10;"
     }
   ],
   "anchor": {
@@ -33,8 +45,8 @@
         "prior_7_reported_day_avg": 185182,
         "pct_change_vs_prior_7_reported_day_avg": -83.19653098033287,
         "reporting_density": "sparse bulletin",
-        "days_behind_newest_venue": 25,
-        "reporting_recency": "25 days behind — state this date explicitly",
+        "days_behind_newest_venue": 26,
+        "reporting_recency": "26 days behind — state this date explicitly",
         "approx_market_share_pct": 0.001
       },
       {
@@ -44,9 +56,9 @@
         "prior_7_reported_day_avg": 191818528.14285713,
         "pct_change_vs_prior_7_reported_day_avg": -38.14057476677676,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 3,
-        "reporting_recency": "3 days behind — normal reporting lag",
-        "approx_market_share_pct": 2.32
+        "days_behind_newest_venue": 4,
+        "reporting_recency": "4 days behind — state this date explicitly",
+        "approx_market_share_pct": 2.865
       },
       {
         "venue": "ForecastEx",
@@ -55,20 +67,20 @@
         "prior_7_reported_day_avg": 358272.85714285716,
         "pct_change_vs_prior_7_reported_day_avg": -45.710930615532455,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 8,
-        "reporting_recency": "8 days behind — state this date explicitly",
-        "approx_market_share_pct": 0.004
+        "days_behind_newest_venue": 9,
+        "reporting_recency": "9 days behind — state this date explicitly",
+        "approx_market_share_pct": 0.005
       },
       {
         "venue": "Kalshi",
-        "report_date": "2026-12-14T00:00:00",
-        "reported_contract_volume": 3898956899,
-        "prior_7_reported_day_avg": 4244929708.142857,
-        "pct_change_vs_prior_7_reported_day_avg": -8.150260026195323,
+        "report_date": "2026-12-15T00:00:00",
+        "reported_contract_volume": 2926410380,
+        "prior_7_reported_day_avg": 4351092190.285714,
+        "pct_change_vs_prior_7_reported_day_avg": -32.74308490788752,
         "reporting_density": "regular",
         "days_behind_newest_venue": 0,
         "reporting_recency": "current",
-        "approx_market_share_pct": 76.245,
+        "approx_market_share_pct": 70.662,
         "all_time_rank": "below its 5 biggest days",
         "highest_earlier_day": "2026-12-13",
         "highest_earlier_day_contracts": 6114122869
@@ -80,9 +92,9 @@
         "prior_7_reported_day_avg": 122667493.46142857,
         "pct_change_vs_prior_7_reported_day_avg": -13.50891211178058,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 38,
-        "reporting_recency": "38 days behind — state this date explicitly",
-        "approx_market_share_pct": 2.075
+        "days_behind_newest_venue": 39,
+        "reporting_recency": "39 days behind — state this date explicitly",
+        "approx_market_share_pct": 2.562
       },
       {
         "venue": "OG/Crypto.com",
@@ -91,9 +103,9 @@
         "prior_7_reported_day_avg": 174819181,
         "pct_change_vs_prior_7_reported_day_avg": -35.46620607952625,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 14,
-        "reporting_recency": "14 days behind — state this date explicitly",
-        "approx_market_share_pct": 2.206
+        "days_behind_newest_venue": 15,
+        "reporting_recency": "15 days behind — state this date explicitly",
+        "approx_market_share_pct": 2.724
       },
       {
         "venue": "Polymarket US",
@@ -102,20 +114,20 @@
         "prior_7_reported_day_avg": 563356199.802857,
         "pct_change_vs_prior_7_reported_day_avg": 24.336770138523576,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 9,
-        "reporting_recency": "9 days behind — state this date explicitly",
-        "approx_market_share_pct": 13.698
+        "days_behind_newest_venue": 10,
+        "reporting_recency": "10 days behind — state this date explicitly",
+        "approx_market_share_pct": 16.913
       },
       {
         "venue": "ProphetX",
         "report_date": "2026-12-14T00:00:00",
-        "reported_contract_volume": 10882513.41,
-        "prior_7_reported_day_avg": 11777662.621428574,
-        "pct_change_vs_prior_7_reported_day_avg": -7.600397805587644,
+        "reported_contract_volume": 11158755.77,
+        "prior_7_reported_day_avg": 11777662.43142857,
+        "pct_change_vs_prior_7_reported_day_avg": -5.254919344411036,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 0,
-        "reporting_recency": "current",
-        "approx_market_share_pct": 0.213
+        "days_behind_newest_venue": 1,
+        "reporting_recency": "1 day behind — normal reporting lag",
+        "approx_market_share_pct": 0.269
       },
       {
         "venue": "Rothera",
@@ -124,9 +136,9 @@
         "prior_7_reported_day_avg": 53016605.571428575,
         "pct_change_vs_prior_7_reported_day_avg": 16.21971330659018,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 0,
-        "reporting_recency": "current",
-        "approx_market_share_pct": 1.205
+        "days_behind_newest_venue": 1,
+        "reporting_recency": "1 day behind — normal reporting lag",
+        "approx_market_share_pct": 1.488
       },
       {
         "venue": "Underdog Exchange",
@@ -135,9 +147,9 @@
         "prior_7_reported_day_avg": 103713368.57569727,
         "pct_change_vs_prior_7_reported_day_avg": 0.2805650499003276,
         "reporting_density": "regular",
-        "days_behind_newest_venue": 0,
-        "reporting_recency": "current",
-        "approx_market_share_pct": 2.034
+        "days_behind_newest_venue": 1,
+        "reporting_recency": "1 day behind — normal reporting lag",
+        "approx_market_share_pct": 2.511
       }
     ],
     "columns": [
