@@ -190,7 +190,7 @@
     const state = new URLSearchParams(location.hash.replace(/^#/, ""));
     for (const [key, value] of Array.from(state)) if (!value) state.delete(key);
     if (String(state)) url.hash = String(state);
-    // The chart's height as drawn here, plus the credit line: a close first guess for
+    // The chart's height as drawn here, plus the brand strip: a close first guess for
     // a host page that strips the resize script.
     const height = Math.round(Math.min(2400, Math.max(320, root.getBoundingClientRect().height + 80)));
     const resize = "(function(w){if(w.__pcEmbedResize)return;w.__pcEmbedResize=1;" +

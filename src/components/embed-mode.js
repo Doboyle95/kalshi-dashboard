@@ -95,11 +95,12 @@ html.pc-embed:not(.pc-embed-ready) #observablehq-main { visibility: hidden; }
 /* The page draws a chapter rule over each top-level h2; an embed has one chapter. */
 html.pc-embed .pc-embed-target { margin-top: 0.4rem !important; padding-top: 0 !important; border-top: 0 !important; }
 html.pc-embed .pc-embed-credit { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px;
-  margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--theme-foreground-faintest, #ddd);
+  align-items: center; margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px solid var(--theme-foreground-faintest, #ddd);
   font: 500 12px/1.45 var(--font-sans, system-ui, sans-serif); color: var(--theme-foreground-muted, #666); }
 html.pc-embed .pc-embed-credit a { color: inherit; text-decoration: none; }
 html.pc-embed .pc-embed-credit a:hover { text-decoration: underline; }
-html.pc-embed .pc-embed-credit strong { color: var(--theme-foreground, #111); font-weight: 650; }
+html.pc-embed .pc-embed-credit strong { display: inline-flex; align-items: center; color: var(--theme-foreground, #111); font-weight: 750; letter-spacing: 0.015em; }
+html.pc-embed .pc-embed-credit strong::before { content: ""; width: 9px; height: 9px; margin-right: 6px; border-radius: 3px; background: #5fd0c2; box-shadow: inset 0 0 0 1px color-mix(in srgb, #5fd0c2 72%, #081d1a); }
 html.pc-embed .pc-embed-missing { padding: 20px 0 8px; font: 15px/1.5 var(--font-sans, system-ui, sans-serif); }
 `;
   document.head.appendChild(style);
@@ -136,11 +137,12 @@ html.pc-embed .pc-embed-missing { padding: 20px 0 8px; font: 15px/1.5 var(--font
 
     const credit = document.createElement("div");
     credit.className = "pc-embed-credit";
+    credit.setAttribute("aria-label", "Predict Charts embed attribution");
     credit.append(
       outLink(href, pageTitle ? ` · ${pageTitle}` : "", "Predict Charts"),
-      outLink(href, "Full chart ↗")
+      outLink(href, "Open full chart ↗")
     );
-    main.appendChild(credit);
+    main.prepend(credit);
 
     let found = false;
     let scheduled = false;
@@ -192,7 +194,7 @@ html.pc-embed .pc-embed-missing { padding: 20px 0 8px; font: 15px/1.5 var(--font
         const end = nextBoundary(el, Math.max(3, +level));
         range.setStartBefore(el);
         if (end) range.setEndBefore(end);
-        else range.setEndBefore(credit);
+        else range.setEnd(main, main.childNodes.length);
       } else {
         range.selectNode(el);
       }
@@ -225,7 +227,7 @@ html.pc-embed .pc-embed-missing { padding: 20px 0 8px; font: 15px/1.5 var(--font
       missing = document.createElement("p");
       missing.className = "pc-embed-missing";
       missing.append("This chart has moved. ", outLink(href, "See it on Predict Charts ↗"));
-      main.insertBefore(missing, credit);
+      main.insertBefore(missing, credit.nextSibling);
       root.classList.add("pc-embed-ready");
       postHeight();
     }
