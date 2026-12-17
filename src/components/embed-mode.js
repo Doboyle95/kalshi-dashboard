@@ -1,4 +1,4 @@
-// Chart-only view for embedding one section in another site: <page>?embed=<section id>.
+// Chart-only view for embedding one section or one chart in another site: <page>?embed=<id>.
 //
 // Inlined into every page's <head> by observablehq.config.js, so it runs before first
 // paint and before any cell. On a normal page it returns on the first check.
@@ -38,8 +38,8 @@
 
   // Charts frozen for published articles (src/snapshots/). Their iframe codes still name the
   // page they were made on, so the embed goes straight to the frozen copy, before this page
-  // loads any of its data. The copy keeps every section id, and the query string carries over,
-  // so `embed`, the height messages and the host's resize script all still match.
+  // loads any of its data. The copy keeps the same section and generated chart IDs, and the
+  // query string carries over, so `embed`, height messages and the host resize script match.
   // page name -> [snapshot page, ids it holds]
   const SNAPSHOTS = new Map([
     ["fees", ["snapshots/fees-2026-10-06", [
@@ -54,7 +54,11 @@
   ]);
   const path = location.pathname.replace(/\.html$/, "");
   const snapshot = SNAPSHOTS.get(path.slice(path.lastIndexOf("/") + 1));
-  if (snapshot && snapshot[1].includes(targetId)) {
+  const snapshotSection = snapshot?.[1].find((id) => {
+    const chartPrefix = `pc-chart-${id.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70)}-`;
+    return targetId === id || targetId.startsWith(chartPrefix);
+  });
+  if (snapshot && snapshotSection) {
     document.documentElement.style.visibility = "hidden";
     location.replace(path.slice(0, path.lastIndexOf("/") + 1) + snapshot[0] + location.search + location.hash);
     return;
@@ -239,7 +243,7 @@ html.pc-embed .pc-embed-missing { padding: 20px 0 8px; font: 15px/1.5 var(--font
       link.rel = "noopener";
     }, true);
 
-    // Tell the host page how tall the section is, so the embed snippet's resize script
+    // Tell the host page how tall the rendered embed is, so the resize script
     // can size the iframe. Harmless when nothing is listening.
     let lastHeight = 0;
     function postHeight() {
@@ -251,7 +255,12 @@ html.pc-embed .pc-embed-missing { padding: 20px 0 8px; font: 15px/1.5 var(--font
     }
 
     classify();
-    new MutationObserver(schedule).observe(main, {childList: true, subtree: true});
+    new MutationObserver(schedule).observe(main, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["id"]
+    });
     if (typeof ResizeObserver === "function") new ResizeObserver(postHeight).observe(document.body);
     // Once the host has sized the frame to the height we posted, the frame can never need a
     // scrollbar of its own -- and must not show one. A scrollbar narrows the page; a chart whose

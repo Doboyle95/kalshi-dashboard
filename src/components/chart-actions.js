@@ -112,9 +112,9 @@
   }
 
   // ── Embed ───────────────────────────────────────────────────────────────────
-  // Copies an <iframe> of this chart's section -- components/embed-mode.js renders
-  // <page>?embed=<heading id> as that section alone -- plus a small script that lets the
-  // host page size the iframe to fit. A window the reader has brushed rides along as
+  // Copies an <iframe> of this chart alone -- components/embed-mode.js renders
+  // <page>?embed=<chart id> as that element -- plus a small script that lets the host
+  // page size the iframe to fit. A window the reader has brushed rides along as
   // from/to/days (components/url-range.js); #key=value controls from
   // components/hash-state.js ride along in the hash.
 
@@ -140,31 +140,59 @@
       brushes.find((el) => follows(root, el)) || null;
   }
 
+  // Stable chart IDs let embed-mode select this figure instead of every chart in its
+  // surrounding heading section. Plot's title is useful for stability/readability; the
+  // section id scopes duplicate titles on the same page, and a suffix handles repeats.
+  function chartRoots(main) {
+    const roots = new Set(main.querySelectorAll(".plot-shell"));
+    for (const figure of main.querySelectorAll("figure")) {
+      if (!figure.closest(".plot-shell")) roots.add(figure);
+    }
+    for (const svg of main.querySelectorAll("svg")) {
+      if (svg.closest(".plot-shell, figure, [data-chart-actions=true]")) continue;
+      const parent = svg.parentElement;
+      if (parent && parent !== main) roots.add(parent);
+    }
+    return Array.from(roots).sort((a, b) =>
+      a === b ? 0 : (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
+    );
+  }
+
+  function assignChartIds(roots) {
+    for (const root of roots) {
+      if (root.id) continue;
+      const heading = anchorHeading(root);
+      const title = text(root.querySelector("h2, h3")?.textContent || root.getAttribute("aria-label") || "chart");
+      const base = `pc-chart-${slug(heading?.id || location.pathname)}-${slug(title)}`;
+      let id = base, suffix = 2;
+      while (document.getElementById(id) && document.getElementById(id) !== root) id = `${base}-${suffix++}`;
+      root.id = id;
+    }
+  }
+
   function escapeAttr(value) {
     return String(value).replace(/[&"<>]/g, (c) => ({"&": "&amp;", "\"": "&quot;", "<": "&lt;", ">": "&gt;"})[c]);
   }
 
   function embedCode(root) {
+    if (!root.id) return null;
     const heading = anchorHeading(root);
-    if (!heading) return null;
-    const section = text(heading.textContent);
-    const end = sectionEnd(heading);
+    const section = text(currentHeading(root)?.textContent || heading?.textContent || "Chart");
+    const end = heading ? sectionEnd(heading) : null;
     const canonical = document.querySelector('link[rel="canonical"]')?.href;
     const url = new URL(canonical || location.pathname, location.href);
     url.search = "";
     url.hash = "";
-    url.searchParams.set("embed", heading.id);
-    const brush = sectionDateBrush(root, heading, end);
+    url.searchParams.set("embed", root.id);
+    const brush = heading ? sectionDateBrush(root, heading, end) : null;
     const range = typeof brush?.dateBrushParams === "function" ? brush.dateBrushParams() : {};
     for (const [key, value] of Object.entries(range)) url.searchParams.set(key, value);
     const state = new URLSearchParams(location.hash.replace(/^#/, ""));
     for (const [key, value] of Array.from(state)) if (!value) state.delete(key);
     if (String(state)) url.hash = String(state);
-    // The section's height as drawn here, plus the credit line: a close first guess for
+    // The chart's height as drawn here, plus the credit line: a close first guess for
     // a host page that strips the resize script.
-    const main = document.querySelector(ROOT_SELECTOR);
-    const bottom = end ? end.getBoundingClientRect().top : main.getBoundingClientRect().bottom;
-    const height = Math.round(Math.min(2400, Math.max(320, bottom - heading.getBoundingClientRect().top + 70)));
+    const height = Math.round(Math.min(2400, Math.max(320, root.getBoundingClientRect().height + 80)));
     const resize = "(function(w){if(w.__pcEmbedResize)return;w.__pcEmbedResize=1;" +
       "w.addEventListener(\"message\",function(e){var d=e.data;" +
       "if(e.origin!==" + JSON.stringify(url.origin) + "||!d||d.type!==\"predict-charts:embed-height\")return;" +
@@ -568,15 +596,9 @@
   function scan() {
     const main = document.querySelector(ROOT_SELECTOR);
     if (!main) return;
-    main.querySelectorAll(".plot-shell").forEach(enhance);
-    main.querySelectorAll("figure").forEach((figure) => {
-      if (!figure.closest(".plot-shell")) enhance(figure);
-    });
-    main.querySelectorAll("svg").forEach((svg) => {
-      if (svg.closest(".plot-shell, figure, [data-chart-actions=true]")) return;
-      const parent = svg.parentElement;
-      if (parent && parent !== main) enhance(parent);
-    });
+    const roots = chartRoots(main);
+    assignChartIds(roots);
+    roots.forEach(enhance);
   }
 
   function addPageAsk() {
@@ -641,8 +663,17 @@
   }
 
   function start() {
-    // The embed view (components/embed-mode.js) is one section with no chrome.
-    if (document.documentElement.classList.contains("pc-embed")) return;
+    // The embed view has no toolbar, but it still needs to assign the same chart IDs
+    // that the full page used in its iframe URL.
+    if (document.documentElement.classList.contains("pc-embed")) {
+      const main = document.querySelector(ROOT_SELECTOR);
+      if (main) {
+        const assignIds = () => assignChartIds(chartRoots(main));
+        assignIds();
+        new MutationObserver(assignIds).observe(main, {childList: true, subtree: true});
+      }
+      return;
+    }
     wireAskLinks();
     addPageAsk();
     addVenueOverview();
