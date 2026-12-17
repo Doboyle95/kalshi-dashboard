@@ -593,12 +593,26 @@
     root.prepend(tools);
   }
 
+  function enhanceTable(root) {
+    if (!root || root.dataset.chartActions === "true" || root.closest(SKIP_SELECTOR)) return;
+    root.dataset.chartActions = "true";
+    root.classList.add("chart-action-host");
+    const tools = document.createElement("div");
+    tools.className = "chart-tools";
+    tools.setAttribute("role", "toolbar");
+    tools.setAttribute("aria-label", "Table options");
+    const embed = actionButton("Embed", "Copy code to embed this table on another site", () => copyEmbed(root, embed));
+    tools.append(embed);
+    root.prepend(tools);
+  }
+
   function scan() {
     const main = document.querySelector(ROOT_SELECTOR);
     if (!main) return;
     const roots = chartRoots(main);
     assignChartIds(roots);
     roots.forEach(enhance);
+    main.querySelectorAll(".table-embed-host").forEach(enhanceTable);
   }
 
   function addPageAsk() {

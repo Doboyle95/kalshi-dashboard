@@ -645,7 +645,8 @@ const overallMetric = view(Inputs.radio(ltMetrics, {label: "Rank by", value: "Co
 
 ```js
 const overallRows = largeTradeRows("overall", overallMetric);
-display(overallRows.length
+display(html`<div class="table-embed-host" id="taker-largest-individual-trades">
+  ${overallRows.length
   ? Inputs.table(overallRows, {
       columns: ["date", "category", "market", "outcome", "contracts", "price", "taker_side", "is_block_trade", "metric_value"],
       header: {date: "Date", category: "Category", market: "Market", outcome: "Outcome", contracts: "Contracts", price: "Price", taker_side: "Taker side", is_block_trade: "Block trade", metric_value: overallMetric},
@@ -653,7 +654,7 @@ display(overallRows.length
       align: {contracts: "right", metric_value: "right"},
       rows: 15
     })
-  : html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">No large-trade rows are being served.</div>`);
+  : html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">No large-trade rows are being served.</div>`}</div>`);
 ```
 
 <p class="chart-note"><strong>Block trade</strong> is Kalshi's own flag for privately negotiated size recorded in the trade data; an em dash means we cannot tell, not that it was ordinary, because the flag is only recoverable for trades from mid-2026 onward.</p>
@@ -674,7 +675,8 @@ const smallMarketMetric = view(Inputs.radio(ltMetrics, {label: "Rank by", value:
 
 ```js
 const smallMarketRows = largeTradeRows("small_market", smallMarketMetric);
-display(smallMarketRows.length
+display(html`<div class="table-embed-host" id="taker-largest-trades-small-markets">
+  ${smallMarketRows.length
   ? Inputs.table(smallMarketRows, {
       columns: ["date", "category", "market", "outcome", "contracts", "price", "taker_side", "is_block_trade", "metric_value", "pct_of_market"],
       header: {date: "Date", category: "Category", market: "Market", outcome: "Outcome", contracts: "Contracts", price: "Price", taker_side: "Taker side", is_block_trade: "Block trade", metric_value: smallMarketMetric, pct_of_market: "% of market"},
@@ -682,7 +684,7 @@ display(smallMarketRows.length
       align: {contracts: "right", metric_value: "right", pct_of_market: "right"},
       rows: 15
     })
-  : html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">No small-market rows are being served.</div>`);
+  : html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">No small-market rows are being served.</div>`}</div>`);
 ```
 
 <p class="chart-note">Every row here already clears Kalshi's 25,000-contract block minimum, so each one <em>could</em> have been a block &mdash; which makes an em dash in that column a gap in coverage rather than evidence either way.</p>
@@ -713,7 +715,8 @@ const knownBlockTrades = blockRows
 ```
 
 ```js
-Inputs.table(knownBlockTrades, {
+html`<div class="table-embed-host" id="taker-known-block-trades">
+${Inputs.table(knownBlockTrades, {
   columns: ["date", "market", "side", "contracts", "odds", "source"],
   header: {
     date: "Date",
@@ -732,7 +735,8 @@ Inputs.table(knownBlockTrades, {
   },
   align: {contracts: "right", odds: "right"},
   rows: knownBlockTrades.length
-})
+})}
+</div>`
 ```
 
 <p class="chart-note">${knownBlockTrades.length
