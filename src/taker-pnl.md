@@ -622,7 +622,8 @@ const marketPnlSearch = view(Inputs.search(marketPnlFiltered, {placeholder: "Sea
 ```
 
 ```js
-Inputs.table(marketPnlSearch, {
+display(html`<div class="table-embed-host" id="market-pnl-leaderboard-table">
+${Inputs.table(marketPnlSearch, {
   columns: ["display_name", "market_date", "taker_pnl_gross", "taker_pnl_net", "maker_pnl_net", "taker_roi_pct", "contracts_settled", "winner_display"],
   header: {
     display_name: "Market",
@@ -646,7 +647,8 @@ Inputs.table(marketPnlSearch, {
   align: {taker_pnl_gross: "right", taker_pnl_net: "right", maker_pnl_net: "right", taker_roi_pct: "right", contracts_settled: "right"},
   width: {display_name: 280, market_date: 90},
   rows: 15
-})
+})}
+</div>`)
 ```
 
 <h2 id="category-leaderboard" tabindex="-1">Kalshi: taker P&amp;L by category</h2>
@@ -861,7 +863,8 @@ Plot.plot({
 </details>
 
 ```js
-Inputs.table(categoryRows.map(d => ({
+display(html`<div class="table-embed-host" id="category-pnl-leaderboard-table">
+${Inputs.table(categoryRows.map(d => ({
   Category: d.category,
   "Net taker P&L": fmtUSDWhole(d.net),
   "Gross taker P&L": fmtUSDWhole(d.gross),
@@ -872,5 +875,6 @@ Inputs.table(categoryRows.map(d => ({
   "Active days": d.n_days
 })), {
   rows: 12
-})
+})}
+</div>`)
 ```
