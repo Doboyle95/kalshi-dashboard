@@ -37,6 +37,8 @@ if (!api) throw new Error("Daily briefing: no Ask Data API endpoint configured")
 
 const headers = {
   "Content-Type": "application/json",
+  // Keeps this job's questions apart from visitors' in the server's question log.
+  "X-Question-Source": "briefing",
   ...(token ? {Authorization: `Bearer ${token}`} : {})
 };
 
