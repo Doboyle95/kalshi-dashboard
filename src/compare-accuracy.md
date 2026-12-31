@@ -27,7 +27,7 @@ const NovigCal = createRemoteDataAttachment(d3);
 
 // Every file in this block is requested together and the block waits for all of them. Each
 // one used to be awaited after the one before it, so the page paid the sum of the transfers.
-const [freshness, kCurve, kClusters, pm, fx, dk, px, nd, nv, pnl, parlayDetail] = await Promise.all([
+const [freshness, kCurve, kClusters, pm, fx, dk, px, nd, ro, nv, pnl, parlayDetail] = await Promise.all([
   DataAttachment("data/freshness_manifest.json").json(),
   DataAttachment("data/calibration_three_way.csv").csv({typed: true}),
   DataAttachment("data/calibration_three_way_clusters.csv").csv({typed: true}),
@@ -36,6 +36,7 @@ const [freshness, kCurve, kClusters, pm, fx, dk, px, nd, nv, pnl, parlayDetail] 
   DataAttachment("data/dkex_calibration.csv").csv({typed: true}),
   DataAttachment("data/prophetx_calibration.csv").csv({typed: true}),
   DataAttachment("data/nadex_calibration.csv").csv({typed: true}),
+  DataAttachment("data/rothera_calibration.csv").csv({typed: true}),
   (async () => {
     try { return await NovigCal("data/novig_calibration.csv").csv({typed: true}); }
     catch (error) { console.warn(`novig calibration unavailable — ${String(error?.message ?? error).slice(0, 160)}`); return []; }
@@ -102,6 +103,11 @@ const normalized = [
     const implied = contracts > 0 && sumPrice != null ? sumPrice / contracts / 100 : null;
     return {venue: "ProphetX", bin: +d.price_bin, implied, actual, error: implied == null || actual == null ? null : actual - implied, se: number(d.se_clustered), events: number(d.n_events), contracts};
   }),
+  ...ro.filter(d => d.group === "ALL" && +d.bin_width === 5).map(d => {
+    const contracts = number(d.n_contracts), sumPrice = number(d.sum_price_contracts), actual = number(d.actual_win_rate_wt);
+    const implied = contracts > 0 && sumPrice != null ? sumPrice / contracts / 100 : null;
+    return {venue: "Rothera", bin: +d.price_bin, implied, actual, error: implied == null || actual == null ? null : actual - implied, se: number(d.se_clustered), events: number(d.n_events), contracts};
+  }),
   // x is the CONTRACT-WEIGHTED PRICE ACTUALLY PAID off Nadex's own tape, not a bin
   // midpoint, and n_eff counts effective CONTRACTS rather than prints -- one contract can
   // print dozens of times and every print shares a single settlement.
@@ -129,6 +135,7 @@ display(freshnessPanel({
     {label: "Kalshi", value: "Settlement cycle", updatedAt: fileUpdatedAt(freshness, "calibration_three_way_clusters.csv"), tone: "settlement"},
     {label: "DKeX", value: "Daily", updatedAt: fileUpdatedAt(freshness, "dkex_calibration.csv"), tone: "competitor"},
     {label: "ProphetX", value: "Daily", updatedAt: fileUpdatedAt(freshness, "prophetx_calibration.csv"), tone: "competitor"},
+    {label: "Rothera", value: "Daily", updatedAt: fileUpdatedAt(freshness, "rothera_calibration.csv"), tone: "competitor"},
     {label: "Novig", value: "Daily", updatedAt: fileUpdatedAt(freshness, "novig_calibration.csv"), tone: "competitor"},
     // nadex_calibration.csv is served but is NOT a key in freshness_manifest.json, so this
     // card shows no timestamp until the producer adds it; do not substitute a sibling file.

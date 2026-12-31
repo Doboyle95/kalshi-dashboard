@@ -210,21 +210,6 @@ Plot.plot({
 display(html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">Peaked at ${fmtCount(peakOi?.oi)} on ${fmtDate(peakOi?.date)}. This is a <strong>stock, not a flow</strong> — it is never summed over a date range, unlike the volume above it. <a href="./compare-scale">Scale across venues</a> puts the same series beside every other exchange.</div>`);
 ```
 
-## Why there is no calibration curve on this page
-
-<p class="section-intro"><a href="./compare-accuracy">Accuracy &amp; Outcomes</a> asks the sharpest question available: do prices actually predict outcomes? Rothera carries <code>settlement_price</code> and <code>contracts_delivered</code>, and since 2026-07-28 records of the prices actually paid, so it looks like it should support the same chart. When we last checked, on September 1, 2026, nearly all the settled trades were on baseball, too narrow for a fair curve.</p>
-
-<details class="surface-card compact-details">
-  <summary>What was measured, and what it ruled out</summary>
-  <p><strong>The outcome side is fine.</strong> 3,063 contracts carry a clean binary settlement (a delivery row with <code>settlement_price</code> of exactly 0 or 1), spanning 2026-05-23 to 2026-08-31.</p>
-  <p><strong>The price side used to be the problem and no longer is.</strong> <code>mkt_eod</code> is end-of-day market data with no trade prints, so a full-history axis would have to be an OHLC-derived proxy. But the <code>trades_eod</code> records now run from 2026-07-28 to the present, and <strong>92.3% of the 1,657,858 prints land on a contract that has since settled</strong> — over that window the x-axis is the price actually paid, not a proxy.</p>
-  <p><strong>The event count no longer blocks it either — this is what changed.</strong> After ten recorded sessions, the prints represented <strong>71 independent events</strong> and 22–51 per 5-cent bin, with 94.4% of the weight on a single World Cup. Re-measured on 35 sessions: <strong>409 independent settled events, 361–405 in every one of the 20 bins, and the three largest events are only 4.6% of settled contracts.</strong> The concentration that made the old curve incoherent is gone, and a curve rebuilt on real prints comes out monotone — 2.16% realised at the bottom band against 95.73% at the top, with a volume-weighted mean error of −1.36¢ and only two bins beyond two standard errors.</p>
-  <p><strong>What blocked it then was breadth, not size.</strong> 399 of those 409 events are MLB games; the rest are three PGA Tour events, three unemployment-claims releases, two inflation releases and two tennis tournaments. A curve drawn on that would have measured one league for one month. Rothera has since added months of football, basketball and crypto trading, so the test is due to be run again; it has not been yet.</p>
-  <p><strong>One trap survives regardless.</strong> On the delivery day the daily close is 0.01 or 0.99 — the outcome itself. Any proxy curve built without excluding settlement-day bars measures its own leakage and will look beautifully calibrated at both ends.</p>
-</details>
-
-<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">Measured September 1, 2026, before the football and basketball seasons.</div>
-
 ## Individual markets
 
 <p class="section-intro">Rothera's individual markets, ranked by volume. <strong>Rothera publishes no market names</strong> — the feed carries a mnemonic code and nothing else — so this table shows codes and does not dress them up as titles.</p>
