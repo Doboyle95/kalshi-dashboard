@@ -117,8 +117,9 @@ export function buildPlatformSeries({kalshi = [], competitor = [], prophetx = []
       date: dateValue(row.date),
       venue: "ProphetX",
       contracts: numberOrNull(row.contracts),
-      fees: null,
-      revenue: null,
+      // Blank before Dec 9, 2026, when every straight moved to a per-contract fee.
+      fees: numberOrNull(row.fees),
+      revenue: numberOrNull(row.fees_exchange_revenue),
       partial: false,
       complete: true
     });

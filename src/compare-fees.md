@@ -10,12 +10,13 @@ title: Fees & Economics
 
 ```js
 import {createRemoteDataAttachment} from "./components/remote-data.js";
-import {VENUE_COLORS, VENUE_ORDER, normalizeVenueName} from "./components/venue-data.js";
+import {VENUE_COLORS, VENUE_ORDER, completeProphetxRows, normalizeVenueName} from "./components/venue-data.js";
 import {dateBrush, inDateRange} from "./components/date-brush.js";
 const DataAttachment = createRemoteDataAttachment(d3);
 display(DataAttachment.marker);
 // No await: each file is its own promise, which Framework awaits in every cell that reads it.
-const daily = DataAttachment("data/competitor_daily.csv").csv({typed: true});
+const competitorDaily = DataAttachment("data/competitor_daily.csv").csv({typed: true});
+const prophetxDaily = DataAttachment("data/prophetx_daily.csv").csv({typed: true});
 // Only for is_partial. Every fee number on this page comes from competitor_daily.csv so
 // that all venues sit on ONE lineage -- see the note under the daily chart.
 const overall = DataAttachment("data/daily_overall.csv").csv({typed: true});
@@ -26,6 +27,12 @@ const fmtUsd = d => d == null ? "—"
   : Math.abs(d) >= 1e6 ? "$" + (d / 1e6).toFixed(1) + "M"
   : Math.abs(d) >= 1e3 ? "$" + (d / 1e3).toFixed(0) + "k"
   : "$" + d.toFixed(0);
+```
+
+```js
+// ProphetX has its own daily file. Its fees are blank before Dec 9, 2026, when every
+// straight market moved to a per-contract fee.
+const daily = [...competitorDaily, ...completeProphetxRows(prophetxDaily).map(d => ({...d, platform: "ProphetX"}))];
 ```
 
 <h2 id="fees-by-day" tabindex="-1">Fees per day, across exchanges</h2>
@@ -137,7 +144,7 @@ Plot.plot({
 
 </div>
 
-<p class="chart-note">Every venue here is read from one file on one lineage. For DKeX, "fee cost" is DraftKings Predictions' all-in fee, which includes the DKeX taker charge; "exchange revenue" is DKeX's filed taker-plus-maker charge. Before that launch, the public DKeX trade records include exchange fees only. OG/Crypto.com remains the standard direct-member exchange benchmark: Crypto.com's app changed to a 1–1.75¢ taker range on June 30, but the daily bulletin has neither prices nor member roles needed to reconstruct a retail point. <strong>Two venues are absent rather than zero, and a third is mostly absent.</strong> Novig publishes its straight-book fee as a bounded range rather than a point estimate, so it has no single defensible daily number to rank against the others. ProphetX has no single per-contract rate, so it is not drawn. Its schedule charges NHL straight trades a maker/taker fee, charges other straight markets 2% of the trader's net gains in each market, and charges parlays a taker-only fee on the stake, so no daily per-contract fee can be derived from the trade records. Rothera's fee estimate only starts ${fmtDate(rotheraFeeStart)}, so the ${(100 * rotheraUncovered).toFixed(0)}% of its contracts traded before that carry no fee and are not drawn.</p>
+<p class="chart-note">Every venue here is read from one file on one lineage. For DKeX, "fee cost" is DraftKings Predictions' all-in fee, which includes the DKeX taker charge; "exchange revenue" is DKeX's filed taker-plus-maker charge. Before that launch, the public DKeX trade records include exchange fees only. From June 30, 2026, OG/Crypto.com is each day's volume at the average fee its published formula gives on that day's trade prices. Between October 27 and December 30 those prices were sampled about once a week. Polymarket US is drawn at its 0.0695 rate. Since November 6 its app has charged smaller traders more, and <a href="./polymarket-economics#fee-range">the possible range</a> is on its own page. ProphetX starts December 9, 2026, when all its straight markets moved to a per-contract fee; before that most of them paid 2% of net gains, which trade records can't show. <strong>Novig is absent rather than zero:</strong> its straight fee depends on whether the game had started, which its feed doesn't say, so <a href="./novig#what-novig-charges">its page</a> shows a range. Rothera's fee estimate only starts ${fmtDate(rotheraFeeStart)}, so the ${(100 * rotheraUncovered).toFixed(0)}% of its contracts traded before that carry no fee and are not drawn.</p>
 
 <h2 id="cumulative-fees" tabindex="-1">Cumulative fees to date, across exchanges</h2>
 
@@ -264,16 +271,19 @@ const dkexExchangeFeeCents = p => {
 const feeCurves = [
   {name: "Kalshi", f: p => 7 * p * (1 - p)},
   {name: "Underdog Exchange", f: p => 7 * p * (1 - p), dash: "5,4"},
+  {name: "Polymarket US · app, under $10k a month", f: p => 11 * p * (1 - p), color: "#1E40AF"},
   {name: "Polymarket US", f: p => 6.95 * p * (1 - p)},
-  {name: "Polymarket US · combos", f: p => 6.95 * p * (1 - p) + 4 * p * Math.pow(1 - p, 4), color: "#3B7DD8", dash: "5,4"},
-  {name: "Novig · parlay", f: p => 10 * p * (1 - p), color: "#6366F1"},
-  {name: "Novig · live straight", f: p => 3 * p * (1 - p), color: "#A5B4FC", dash: "5,4"},
+  {name: "Polymarket US · combos", f: p => 6.95 * p * (1 - p) + 6 * p * Math.pow(1 - p, 4) + 60 * Math.pow(p, 9) * (1 - p), color: "#3B7DD8", dash: "5,4"},
+  {name: "Novig · parlay", f: p => -3.8 * p * Math.log2(p), color: "#6366F1"},
+  {name: "Novig · live straight", f: p => 6 * p * (1 - p), color: "#A5B4FC", dash: "5,4"},
+  {name: "Novig · pre-game straight", f: p => 3 * p * (1 - p), color: "#A5B4FC", dash: "2,3"},
+  {name: "ProphetX · parlay", f: p => 100 * p * (0.025 * (1 - p) / (0.27 + p) + 0.006), color: "#F472B6", dash: "5,4"},
+  {name: "ProphetX · straight", f: p => 2.5 * p * (1 - p), color: VENUE_COLORS["ProphetX"]},
   {name: "Rothera", f: p => 2 * p * (1 - p)},
   {name: "DraftKings on DKeX", f: p => dkBrokerFeeCents(p), color: VENUE_COLORS["DKeX"], curve: "step"},
   {name: "DKeX exchange only", f: dkexExchangeFeeCents, color: "#9CA3AF", dash: "5,4", curve: "step"},
-  {name: "OG/Crypto.com direct member", f: () => 2, color: VENUE_COLORS["OG/Crypto.com"]},
-  {name: "Crypto.com app · max", f: () => 1.75, color: "#38BDF8", dash: "5,4"},
-  {name: "Crypto.com app · min", f: () => 1.00, color: "#7DD3FC", dash: "2,3"},
+  {name: "OG/Crypto.com", f: p => 7 * p * (1 - p), dash: "2,6"},
+  {name: "OG/Crypto.com · flat-rate connections", f: () => 2, color: "#38BDF8", dash: "5,4"},
   {name: "ForecastEx", f: () => 1},
   {name: "CME", f: () => 1, dash: "2,3"}
 ];
@@ -298,11 +308,11 @@ Plot.plot({
 })
 ```
 
-<p class="chart-note"><a href="https://www.draftkings.com/predictions-terms">DraftKings Predictions</a> is an introducing broker, not an FCM. Its DKeX customer line is the broker's latest <a href="https://myaccount.draftkings.com/documents/fee-disclosure?product=predict">disclosed price ladder</a> which includes DKeX's <a href="https://www.cftc.gov/filings/orgrules/rules0515263470.pdf">exchange fee</a>; DKeX exchange revenue is the gray exchange-only line. The September text printed 8.80¢ at 97–98¢, a tenfold break in an otherwise descending tail that would make a winning 98¢ contract cost more than its $1 payout; it was read as a missing zero (0.88¢). The latest text prints 0.45¢ at 97–99¢, and the line follows that. None of DraftKings' ladders has a published effective date, so the windows the book uses are estimates (see <a href="./dkex-economics">What it charges</a>). <a href="https://help.crypto.com/en/articles/11373970-prediction-trading">Crypto.com's app</a> publishes only a 1–1.75¢ range, so both bounds are drawn rather than an invented curve; the separate 2¢ line is <a href="https://www.nadex.com/pricing/">OG/Crypto.com's standard direct-member exchange fee</a>. Kalshi and Underdog have the same one-side curve, but Underdog charges both sides. ProphetX is absent because it has no single per-contract rate. Its schedules (dated 5 Nov and 12 Oct 2026) charge NHL straight trades 0.035 × P × (1 − P) per contract to the taker and 0.01 × P × (1 − P) to the maker, with both sides charged; other straight markets pay 2% of net gains per market; parlays pay a taker-only fee of 0.021 × (1 − p) / (0.25 + p) + 0.006 of the stake, at least one cent an order. Novig pre-game straight trades are free and are stated here rather than drawn as a zero line.</p>
+<p class="chart-note"><a href="https://www.draftkings.com/predictions-terms">DraftKings Predictions</a> is an introducing broker, not an FCM. Its DKeX customer line is the broker's latest <a href="https://myaccount.draftkings.com/documents/fee-disclosure?product=predict">disclosed price ladder</a> which includes DKeX's <a href="https://www.cftc.gov/filings/orgrules/rules0515263470.pdf">exchange fee</a>; DKeX exchange revenue is the gray exchange-only line. The September text printed 8.80¢ at 97–98¢, a tenfold break in an otherwise descending tail that would make a winning 98¢ contract cost more than its $1 payout; it was read as a missing zero (0.88¢). The latest text prints 0.45¢ at 97–99¢, and the line follows that. None of DraftKings' ladders has a published effective date, so the windows the book uses are estimates (see <a href="./dkex-economics">What it charges</a>). <a href="https://help.crypto.com/en/articles/11373970-prediction-trading">Crypto.com</a> and <a href="https://help.og.com/en/articles/12958828-fees-limits">OG</a> publish the same taker formula as Kalshi, 0.07 × P × (1 − P), for singles and combos. The exchange's <a href="https://www.cftc.gov/IndustryOversight/IndustryFilings/TradingOrganizationRules/70885">filed schedule</a> also allows a flat 2¢, depending on how a customer connects. Kalshi and Underdog have the same one-side curve, but Underdog charges both sides. <a href="https://docs.polymarket.us/fees">Polymarket US</a> charges app traders by their last 30 days of volume: 0.11 × P × (1 − P) below $10,000, falling to 0.0695 at $250,000. API traders pay 0.0695 and got 70% of it back through December 31, 2026. <a href="https://docs.novig.com/fees">Novig</a> charges single games 0.03 × P × (1 − P) before the start and 0.06 × P × (1 − P) once live, and parlays 3.8% × −log₂(P) of the stake. <a href="https://www.prophetx.co/t-c/trading-fees">ProphetX</a> charges straight takers 0.025 × P × (1 − P) and makers 0.01 × P × (1 − P); its parlay takers pay 0.025 × (1 − P) / (0.27 + P) + 0.006 of the stake, at least one cent an order.</p>
 
 <h2 id="realized-fee-per-contract" tabindex="-1">Realized fee per $1 traded, across exchanges</h2>
 
-<p class="section-intro">Modeled one-side fees divided by reported contracts, with OG/Crypto.com restated per $1 of contract because it redenominated twice. DKeX is DraftKings' all-in fee on every trade; OG/Crypto.com is the direct-member exchange benchmark, not the app's newer retail range. Venues without a defensible daily numerator are absent, not zero.</p>
+<p class="section-intro">Modeled one-side fees divided by reported contracts, with OG/Crypto.com restated per $1 of contract because it redenominated twice. DKeX is DraftKings' all-in fee on every trade; OG/Crypto.com follows the price formula its apps publish from June 30, 2026, and a flat fee before. Polymarket US uses its 0.0695 rate, though smaller app traders have paid more since November 6. Venues without a defensible daily numerator are absent, not zero.</p>
 
 ```js
 // Crypto.com/Nadex REDENOMINATED TWICE ($100 -> $10 -> $1) and competitor_daily.csv

@@ -5,7 +5,7 @@ title: Polymarket US · Economics
 <div class="page-hero" data-accent="polymarket">
   <div class="page-eyebrow">Polymarket US</div>
   <h1>What it charges</h1>
-  <p class="page-lead">Fees Polymarket US has collected, and what that works out to per dollar of contract.</p>
+  <p class="page-lead">What takers pay on Polymarket US, and what that works out to per dollar of contract.</p>
 </div>
 
 ```js
@@ -43,7 +43,36 @@ if (rows.length) display(feesDaily({rows: rows.filter(inDateRange(feesDayRange))
 ```
 
 ```js
-if (rows.length) display(html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">${fmtUSD(totalFees)} across ${fmtCount(totalContracts)} contracts, on ${rows.length.toLocaleString()} days carrying a reported fee.</div>`);
+if (rows.length) display(html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">${fmtUSD(totalFees)} across ${fmtCount(totalContracts)} contracts, on ${rows.length.toLocaleString()} days with a fee estimate, at the 0.0695 rate from September 17.</div>`);
+```
+
+```js
+const rangeRows = competitorDaily
+  .filter(d => d.platform === "Polymarket_US" && d.fees_low != null && d.fees_low !== "" && +d.fees_high > 0)
+  .map(d => ({date: d.date, low: +d.fees_low, fees: +d.fees, high: +d.fees_high}))
+  .sort((a, b) => a.date - b.date);
+```
+
+<h2 id="fee-range" tabindex="-1">Polymarket US: how much daily fees could be, from November 6</h2>
+
+```js
+if (rangeRows.length) display(Plot.plot({
+  style: {fontFamily: "var(--font-sans)"},
+  width, height: 300, marginLeft: 72, marginBottom: 34,
+  x: {label: null, type: "utc"},
+  y: {label: "Fees ($)", grid: true, tickFormat: d => fmtUSD(d)},
+  marks: [
+    Plot.ruleY([0]),
+    Plot.areaY(rangeRows, {x: "date", y1: "low", y2: "high", fill: ACCENT, fillOpacity: 0.22, curve: "monotone-x"}),
+    Plot.lineY(rangeRows, {x: "date", y: "fees", stroke: ACCENT, strokeWidth: 2, curve: "monotone-x"}),
+    Plot.tip(rangeRows, Plot.pointerX({x: "date", y: "fees",
+      title: d => `${d.date.toLocaleDateString("en-US", {month: "short", day: "numeric", timeZone: "UTC"})}\nLowest: ${fmtUSD(d.low)}\nAt 0.0695: ${fmtUSD(d.fees)}\nHighest: ${fmtUSD(d.high)}`}))
+  ]
+}));
+```
+
+```js
+if (rangeRows.length) display(html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">Between ${fmtUSD(d3.sum(rangeRows, d => d.low))} and ${fmtUSD(d3.sum(rangeRows, d => d.high))} in total. Since November 6 the rate has depended on who is trading, and trade records don't name anyone. The top of the band has everyone paying the small-trader app rate; the bottom has everyone trading through the API, which gave back 70% of fees from November 21 to December 31. The line is the 0.0695 rate used everywhere else on this site.</div>`);
 ```
 
 <h2 id="cumulative" tabindex="-1">Polymarket US: cumulative fees to date</h2>
@@ -82,9 +111,8 @@ if (shape) display(html`<div class="instruction-line" style="border-left-color:v
 
 <details class="surface-card compact-details">
   <summary>How this is measured</summary>
-  <p><strong>Reported fees divided by reported contracts</strong>, on days carrying both. Days without a defensible numerator are absent, not drawn as zero.</p>
-  <p><strong>Why a fee rate moves at all.</strong> Most of these venues charge a parabola in price &mdash; roughly <code>&Theta; &times; contracts &times; p &times; (1&minus;p)</code> &mdash; which peaks at 50&cent; and falls to nearly nothing in the tails. So an effective rate tracks <em>where on the probability axis the venue traded</em>, not a change in its published schedule. Polymarket's schedule did change, on 17 September 2026 (the coefficient) and 25 September 2026 (a surcharge on parlays).</p>
-  
+  <p><strong>Estimated fees divided by reported contracts.</strong> Polymarket US publishes trades but not fees, so each trade is charged at the published rate for its day. Its volume rebates to large takers, 3% to 30%, are not taken off.</p>
+  <p><strong>Why a fee rate moves at all.</strong> Most of these venues charge a parabola in price &mdash; roughly <code>&Theta; &times; contracts &times; p &times; (1&minus;p)</code> &mdash; which peaks at 50&cent; and falls to nearly nothing in the tails. So an effective rate tracks <em>where on the probability axis the venue traded</em>, not a change in its published schedule. Polymarket's schedule did change, on 17 September 2026 (the coefficient) and 25 September 2026 (a surcharge on parlays). The parlay surcharge rose again on 11 November; it had already gone up by 9 November, on a day Polymarket US hasn't published, so parlay fees just before that are a little low.</p>
 </details>
 
 <div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">See also: <a href="./polymarket">Polymarket US &middot; Activity</a>, and <a href="./compare-fees">Fees across venues</a> for the comparison.</div>

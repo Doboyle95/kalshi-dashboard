@@ -5,7 +5,7 @@ title: OG/Crypto.com · Economics
 <div class="page-hero" data-accent="nadex">
   <div class="page-eyebrow">OG/Crypto.com</div>
   <h1>What it charges</h1>
-  <p class="page-lead">OG/Crypto.com's standard direct-member exchange-fee benchmark, and what that works out to per dollar of contract.</p>
+  <p class="page-lead">What one side pays to trade on OG/Crypto.com, and what that works out to per dollar of contract.</p>
 </div>
 
 ```js
@@ -43,7 +43,7 @@ if (rows.length) display(feesDaily({rows: rows.filter(inDateRange(feesDayRange))
 ```
 
 ```js
-if (rows.length) display(html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">${fmtUSD(totalFees)} across ${fmtCount(totalContracts)} contracts, on ${rows.length.toLocaleString()} days carrying a reported fee.</div>`);
+if (rows.length) display(html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">${fmtUSD(totalFees)} across ${fmtCount(totalContracts)} contracts, on ${rows.length.toLocaleString()} days with a fee estimate.</div>`);
 ```
 
 <h2 id="cumulative" tabindex="-1">OG/Crypto.com: cumulative fees to date</h2>
@@ -82,10 +82,11 @@ if (shape) display(html`<div class="instruction-line" style="border-left-color:v
 
 <details class="surface-card compact-details">
   <summary>How this is measured</summary>
-  <p><strong>Reported fees divided by reported contracts</strong>, on days carrying both. Days without a defensible numerator are absent, not drawn as zero.</p>
+  <p><strong>Until June 29, 2026, a flat fee.</strong> Each contract is charged the exchange's posted fee: $1 on a $100 contract, 10&cent; on $10, 2&cent; on $1.</p>
+  <p><strong>From June 30, 2026, a fee that depends on price.</strong> <a href="https://help.crypto.com/en/articles/11373970-prediction-trading">Crypto.com</a> and <a href="https://help.og.com/en/articles/12958828-fees-limits">OG</a> charge takers <code>0.07 &times; P &times; (1 &minus; P)</code> per contract, so 1.75&cent; at 50&cent; and much less on long shots. The daily bulletin has volumes but no trade prices, so the average fee comes from the exchange's trade records and is applied to the bulletin's volume. For singles that average is measured every day, except between October 27 and December 30, 2026, when it was measured about once a week and the days between are filled in from the ones either side.</p>
+  <p><strong>It could be higher.</strong> The exchange's <a href="https://www.cftc.gov/IndustryOversight/IndustryFilings/TradingOrganizationRules/70885">filed schedule</a> also allows a flat 2&cent; for some customers, depending on how they connect, and the records don't show who paid it.</p>
   <p><strong>Why a fee rate moves at all.</strong> Most of these venues charge a parabola in price &mdash; roughly <code>&Theta; &times; contracts &times; p &times; (1&minus;p)</code> &mdash; which peaks at 50&cent; and falls to nearly nothing in the tails. So an effective rate tracks <em>where on the probability axis the venue traded</em>, not a change in its published schedule.</p>
   <p><strong>Restated per $1 of contract.</strong> OG/Crypto.com redenominated twice ($100 → $10 → $1) and the source counts one of each as a single contract, so the raw ratio would draw the first 141 days at 100¢ against Kalshi's 0.84¢ — a 119× cost gap that never existed, since $1.00 on a $100 contract is the same ~1%.</p>
-  <p><strong>This is not Crypto.com's current app fee.</strong> The app moved on June 30, 2026 to a published 1–1.75¢ taker range, with maker and settlement fees at zero. The daily bulletin has no execution prices or member roles, so it cannot identify which retail rate applied; the comparison page draws both published bounds rather than fabricating a daily point.</p>
 </details>
 
 <div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">See also: <a href="./nadex">OG/Crypto.com &middot; Activity</a>, and <a href="./compare-fees">Fees across venues</a> for the comparison.</div>

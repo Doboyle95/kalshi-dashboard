@@ -233,13 +233,14 @@ display(gameVol.length
 
 <h2 id="what-novig-charges" tabindex="-1">Novig: taker fees by contract price</h2>
 
-<div class="instruction-line">The published schedule charges the taker a price-dependent fee on live straight bets and parlays. Pre-game straight trades are free.</div>
+<div class="instruction-line">Only the taker pays. Straight bets cost twice as much once a game is live, and since November 19 parlays pay a share of the stake that grows with the odds.</div>
 
 | Trade type | Maker | Taker |
 |---|---|---|
-| Pre-game straight | No fee | **No fee** |
-| Live (in-game) straight | No fee | 0.03 &times; P &times; (1 &minus; P) per contract |
-| Parlay | N/A on app/web; no fee via API | **0.10 &times; P &times; (1 &minus; P) per contract**, already inside the quoted price |
+| Single game, before the start | No fee | 0.03 &times; P &times; (1 &minus; P) per contract |
+| Single game, live | No fee | 0.06 &times; P &times; (1 &minus; P) per contract |
+| Season futures | No fee | 0.06 &times; P &times; (1 &minus; P); 0.03 for golf, tennis, motorsport and series winners |
+| Parlay | No fee | 3.8% &times; &minus;log&#8322;(P) of the stake |
 
 ```js
 // ---------------------------------------------------------------------------
@@ -274,10 +275,12 @@ const fees = await (async () => {
 // The coefficients are read from the file when it is being served, so a rate
 // change picked up by the producer redraws these curves with no page edit. The
 // constants are the published rates and are used only while the file is not
-// being served -- they are the same two numbers the file carries in its
-// k_straight_live and k_parlay columns.
-const kStraightLive = fees.length && fees[0].k_straight_live != null ? fees[0].k_straight_live : 0.03;
-const kParlay = fees.length && fees[0].k_parlay != null ? fees[0].k_parlay : 0.10;
+// being served. The NEWEST day is read: the rates have changed four times.
+const newestFees = fees.reduce((a, b) => a && a.date >= b.date ? a : b, null);
+const kStraightLive = newestFees?.k_straight_live || 0.06;
+const kStraightPregame = newestFees?.k_straight_pregame || 0.03;
+const kParlayLog = newestFees?.k_parlay_log2 || 0.038;
+const parlayFeeCents = p => -100 * kParlayLog * p * Math.log2(p);
 
 const fmtUSDWhole = d3.format("$,.0f");
 const fmtUSD = d => Math.abs(d) > 0 && Math.abs(d) < 0.5 ? (d < 0 ? "−" : "") + "<$1" : fmtUSDWhole(d);
@@ -291,36 +294,22 @@ const feeT = fees.length ? {
   parlayContracts: d3.sum(fees, d => d.parlay_contracts),
   parlayValue: d3.sum(fees, d => d.parlay_taker_value),
   straightCeil: d3.sum(fees, d => d.straight_fees_taker_max),
+  straightFloor: d3.sum(fees, d => d.straight_fees_taker_min || 0),
   straightContracts: d3.sum(fees, d => d.straight_contracts),
   straightValue: d3.sum(fees, d => d.straight_taker_value)
 } : null;
 
-// Ties the series back to the curve: where each half of the book sits on its
-// own parabola, and what that is as a take rate. Built here rather than
+// Built here rather than
 // interpolated into the markdown so it stays one flat template literal.
-const takeRateNote = !feeT ? "" : (() => {
-  const parlayPerC = 100 * feeT.parlayFees / feeT.parlayContracts;
-  const straightPerC = 100 * feeT.straightCeil / feeT.straightContracts;
-  const parlayPeak = 100 * kParlay * 0.25;
-  const straightPeak = 100 * kStraightLive * 0.25;
-  return html`<p><strong>What that works out to, and why each half sits where it does on the curve above.</strong>
-    Parlays are charged ${parlayPerC.toFixed(4)}&cent; per contract, only ${(100 * parlayPerC / parlayPeak).toFixed(0)}% of
-    the ${parlayPeak.toFixed(2)}&cent; peak, because parlay prices sit far out in the long-shot tail where the parabola
-    is shallow. The straight ceiling is ${straightPerC.toFixed(4)}&cent; per contract, ${(100 * straightPerC / straightPeak).toFixed(0)}%
-    of its ${straightPeak.toFixed(2)}&cent; peak, because moneylines, spreads and totals cluster near 50&cent; where the
-    fee is at its worst. As a share of taker-side value that is ${d3.format(",.0f")(10000 * feeT.parlayFees / feeT.parlayValue)}
-    basis points on parlays against at most ${d3.format(",.0f")(10000 * feeT.straightCeil / feeT.straightValue)} on
-    straights &mdash; parlays are the dearer of the two <em>as a rate</em> despite the smaller per-contract figure,
-    because a parlay contract is cheap.</p>`;
-})();
+const takeRateNote = !feeT ? "" : html`<p><strong>What that works out to.</strong> Over the whole period parlays paid ${(100 * feeT.parlayFees / feeT.parlayContracts).toFixed(2)}&cent; a contract, or ${(100 * feeT.parlayFees / feeT.parlayValue).toFixed(1)}% of the money staked. Straight bets paid at most ${(100 * feeT.straightCeil / feeT.straightContracts).toFixed(2)}&cent; a contract, or ${(100 * feeT.straightCeil / feeT.straightValue).toFixed(1)}%.</p>`;
 ```
 
 ```js
 display(feeT
   ? html`<div class="grid grid-cols-3">
       <div class="card"><h2>Parlay fees, exact</h2><span class="big">${fmtUSD(feeT.parlayFees)}</span><span class="muted">${feeT.days} days &middot; ${fmtCount(feeT.parlayContracts)} contracts</span></div>
-      <div class="card"><h2>Straight fees, at most</h2><span class="big">${fmtUSD(feeT.straightCeil)}</span><span class="muted">could be as little as $0</span></div>
-      <div class="card"><h2>Total, as a band</h2><span class="big">${fmtUSDshort(feeT.parlayFees)}&ndash;${fmtUSDshort(feeT.parlayFees + feeT.straightCeil)}</span><span class="muted">${fmtDate(feeT.from)} to ${fmtDate(feeT.to)}</span></div>
+      <div class="card"><h2>Straight fees, at most</h2><span class="big">${fmtUSD(feeT.straightCeil)}</span><span class="muted">could be as little as ${fmtUSD(feeT.straightFloor)}</span></div>
+      <div class="card"><h2>Total, as a band</h2><span class="big">${fmtUSDshort(feeT.parlayFees + feeT.straightFloor)}&ndash;${fmtUSDshort(feeT.parlayFees + feeT.straightCeil)}</span><span class="muted">${fmtDate(feeT.from)} to ${fmtDate(feeT.to)}</span></div>
     </div>`
   : html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)"><strong>The computed series is not being served yet, so there are no daily fee numbers on this page.</strong> The file is built and is registered both in the sync list and in the repository allowlist, but the deployed allowlist that decides what is actually published does not carry it yet. Nothing above or below this line depends on it: the schedule and the curve are Novig's published rates, and they are correct either way.</div>`);
 ```
@@ -332,18 +321,20 @@ display(feeT
 // the peak as though it were a cap that binds across the book.
 const feePrices = d3.range(1, 100).map(c => c / 100);
 const feeCurveLong = feePrices.flatMap(p => [
-  {cents: Math.round(p * 100), series: "Parlay", fee: 100 * kParlay * p * (1 - p)},
+  {cents: Math.round(p * 100), series: "Parlay", fee: parlayFeeCents(p)},
   {cents: Math.round(p * 100), series: "Live straight", fee: 100 * kStraightLive * p * (1 - p)},
-  {cents: Math.round(p * 100), series: "Pre-game straight", fee: 0}
+  {cents: Math.round(p * 100), series: "Pre-game straight", fee: 100 * kStraightPregame * p * (1 - p)}
 ]);
 const feeVertices = [
-  {cents: 50, series: "Parlay", fee: 100 * kParlay * 0.25},
-  {cents: 50, series: "Live straight", fee: 100 * kStraightLive * 0.25}
+  {cents: 50, series: "Parlay", fee: parlayFeeCents(0.5)},
+  {cents: 50, series: "Live straight", fee: 100 * kStraightLive * 0.25},
+  {cents: 50, series: "Pre-game straight", fee: 100 * kStraightPregame * 0.25}
 ];
 const feeWide = feePrices.map(p => ({
   cents: Math.round(p * 100),
-  parlay: 100 * kParlay * p * (1 - p),
-  straight: 100 * kStraightLive * p * (1 - p)
+  parlay: parlayFeeCents(p),
+  straight: 100 * kStraightLive * p * (1 - p),
+  pregame: 100 * kStraightPregame * p * (1 - p)
 }));
 
 display(Plot.plot({
@@ -354,7 +345,7 @@ display(Plot.plot({
   marginRight: 16,
   marginBottom: 42,
   x: {label: "Contract price (cents)", domain: [1, 99], grid: true, tickFormat: d => `${d}c`},
-  y: {label: "Taker fee per contract (cents)", grid: true, domain: [0, 100 * kParlay * 0.25 * 1.25], tickFormat: d => `${d.toFixed(2)}c`},
+  y: {label: "Taker fee per contract (cents)", grid: true, domain: [0, 1.2 * d3.max(feeCurveLong, d => d.fee)], tickFormat: d => `${d.toFixed(2)}c`},
   color: {legend: true, domain: ["Parlay", "Live straight", "Pre-game straight"], range: [NV, "#A5B4FC", "var(--theme-foreground-muted)"]},
   marks: [
     Plot.ruleY([0], {stroke: "var(--theme-foreground)", strokeWidth: 1.5}),
@@ -372,7 +363,7 @@ display(Plot.plot({
         `Contract price: ${d.cents}c`,
         `Parlay: ${d.parlay.toFixed(3)}c per contract`,
         `Live straight: ${d.straight.toFixed(3)}c per contract`,
-        `Pre-game straight: 0c`
+        `Pre-game straight: ${d.pregame.toFixed(3)}c per contract`
       ].join("\n")
     }))
   ]
@@ -396,18 +387,18 @@ if (feeT) display(Plot.plot({
   y: {label: "Taker fees ($)", grid: true, tickFormat: d => fmtUSDWhole(d)},
   marks: [
     Plot.ruleY([0], {stroke: "var(--theme-foreground)", strokeWidth: 1.5}),
-    // The uncertain remainder is drawn ON TOP of the exact floor and the two
+    // The uncertain remainder is drawn ON TOP of the certain floor and the two
     // rects do not overlap, so the tips cannot double-fire.
     Plot.rectY(feesBrushed, {
-      x: "date", y1: d => d.parlay_fees_taker, y2: d => d.parlay_fees_taker + d.straight_fees_taker_max,
+      x: "date", y1: d => d.parlay_fees_taker + (d.straight_fees_taker_min || 0), y2: d => d.parlay_fees_taker + d.straight_fees_taker_max,
       fill: NV, fillOpacity: 0.22, interval: "day", insetLeft: 1, insetRight: 1,
-      title: d => `${fmtDate(d.date)}\nstraight book: $0 to ${fmtUSD(d.straight_fees_taker_max)}\nthe range is real uncertainty, not an error bar\n${fmtCount(d.straight_contracts)} straight contracts`,
+      title: d => `${fmtDate(d.date)}\nstraight bets: ${fmtUSD(d.straight_fees_taker_min || 0)} to ${fmtUSD(d.straight_fees_taker_max)}\n${fmtCount(d.straight_contracts)} straight contracts`,
       tip: true
     }),
     Plot.rectY(feesBrushed, {
-      x: "date", y: "parlay_fees_taker", fill: NV, interval: "day",
+      x: "date", y: d => d.parlay_fees_taker + (d.straight_fees_taker_min || 0), fill: NV, interval: "day",
       insetLeft: 1, insetRight: 1,
-      title: d => `${fmtDate(d.date)}\nparlay fees: ${fmtUSD(d.parlay_fees_taker)} exactly\n${fmtCount(d.parlay_contracts)} parlay contracts\ntaker-side value ${fmtUSD(d.parlay_taker_value)}`,
+      title: d => `${fmtDate(d.date)}\nparlay fees: ${fmtUSD(d.parlay_fees_taker)}\nstraight fees: at least ${fmtUSD(d.straight_fees_taker_min || 0)}\n${fmtCount(d.parlay_contracts)} parlay contracts\ntaker-side value ${fmtUSD(d.parlay_taker_value)}`,
       tip: true
     })
   ]
@@ -415,14 +406,14 @@ if (feeT) display(Plot.plot({
 ```
 
 ```js
-if (feeT) display(html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)"><strong>Solid is charged for certain; pale is the most the straight book could have been charged.</strong> The parlay floor of ${fmtUSD(feeT.parlayFees)} is exact. The straight ceiling of ${fmtUSD(feeT.straightCeil)} assumes every straight trade was placed in-game; the true figure is somewhere between that and zero, and the reason we cannot narrow it is set out below. Do not add the two into a single headline number without the word "up to".</div>`);
+if (feeT) display(html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)"><strong>Solid is the least Novig charged; pale is the rest it could have charged.</strong> Parlays come to ${fmtUSD(feeT.parlayFees)}. Straight bets come to between ${fmtUSD(feeT.straightFloor)}, if every one was placed before the game, and ${fmtUSD(feeT.straightCeil)}, if every one was placed live.</div>`);
 ```
 
 <details class="surface-card compact-details">
   <summary>How these fees are computed &mdash; and why one half is a range</summary>
-  <p><strong>The parlay half is exact, and it is exact because the fee is inside the price.</strong> Novig quotes parlays all-in, so the recorded trade price already contains the fee. The fee is recovered by inverting the venue's own formula rather than by applying it: if the quoted price is Q and the fair price is F, then Q = F + 0.10 &times; F &times; (1 &minus; F), which solves to F = (1.1 &minus; &radic;(1.21 &minus; 0.4Q)) / 0.2. Applying 0.10 &times; P &times; (1 &minus; P) to the <em>observed</em> price instead would overstate the fee, because the observed price is not the P the schedule refers to. The inversion is checked against Novig's published worked example on every run and the build fails if it stops reproducing it.</p>
-  <p><strong>The straight half is a range because our feed cannot tell a pre-game trade from a live one.</strong> The schedule charges nothing before a game starts and 0.03 &times; P &times; (1 &minus; P) once it has, and that distinction turns on whether the event had commenced &mdash; a fact the trade file does not carry and the market file cannot supply, because it has no event start time. So the honest published figure is a bound: zero if every straight trade was pre-game, ${feeT ? "the ceiling drawn above" : "the ceiling"} if every one was live. Both ends are wrong and the truth is inside. This page publishes the band rather than picking a point, and it will keep publishing a band until the feed carries a live flag or an event start time.</p>
-  <p><strong>The maker credit is not computed here, and on the measurable half it is zero anyway.</strong> Makers are charged nothing on every trade type, and a credit pays back <em>up to</em> half the taker fee &mdash; "up to" being the venue's own wording, a cap rather than a rate. The operative section of the exchange's filing is redacted, so the exact percentage is not available from a primary source and is not guessed at here. It does not affect the parlay figure regardless: the credit excludes parlays outright, and the parlay maker side is not charged, so parlay fees are also exactly what the exchange keeps. Any credit paid on live straights would reduce the pale band, never the solid bar.</p>
+  <p><strong>Parlays.</strong> From November 19, 2026 the fee is 0.038 &times; &minus;log&#8322;(P) of the stake, on top of the price. Before that it was built into the quoted price: Q = F + 0.10 &times; F &times; (1 &minus; F), where F is the price without the fee, so the fee is worked back out of Q. Both formulas are checked against Novig's published examples on every run.</p>
+  <p><strong>Straight bets are a range</strong> because the feed doesn't say whether a game had started. The rates before the start and live were 0 and 0.03 until October 14, 2026, 0 and 0.06 until November 30, and 0.03 and 0.06 since. UFC and futures don't follow that split exactly; their rates fall inside the range.</p>
+  <p><strong>Credits and rebates are not taken off.</strong> Novig pays makers 10% of the taker fee on live fills in some sports, and pays larger takers back 15% to 25% of their parlay fees.</p>
   <p><strong>The split is exhaustive, which is the check that matters.</strong> Parlay contracts plus straight contracts equal this page's own daily volume on every date, to the cent, so the fee calculation neither double-counts a trade nor drops one. Fees are counted on the taker side only, consistent with every other number on this page.</p>
   ${takeRateNote}
 </details>
