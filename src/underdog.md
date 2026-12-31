@@ -201,13 +201,13 @@ const brushSports = view(makeBrush(split, UNDERDOG));
 ```js
 const [sS, eS] = brushSports;
 const splitFSports = split.filter(d => d.date >= sS && d.date <= eS);
-// contracts_nonsports is NOT a non-sports series: it is total minus the sport
-// categories, and Underdog's only out-of-taxonomy tickers are the UDXCOMBO
-// parlays. Labelling it "Non-sports" made the chart claim a non-sports market
-// existed when none ever has. Labelled for what it actually measures.
+// Parlays come from the daily file's own parlay count, not from "whatever is not a known sport".
+const udParlays = new Map(daily.map(d => [+d.date, d.contracts_parlay || 0]));
+const parlayOf = d => udParlays.get(+d.date) ?? 0;
+const singleOf = d => Math.max(0, (d.contracts_total || 0) - parlayOf(d));
 const tidySplit = splitFSports.flatMap(d => [
-  {date: d.date, category: "Single-game", value: d.contracts_sports || 0},
-  {date: d.date, category: "Parlays (combos)", value: d.contracts_nonsports || 0}
+  {date: d.date, category: "Single-game", value: singleOf(d)},
+  {date: d.date, category: "Parlays (combos)", value: parlayOf(d)}
 ]);
 ```
 
@@ -237,7 +237,7 @@ Plot.plot({
     Plot.ruleX(splitFSports, Plot.pointerX({x: "date", stroke: "currentColor", strokeOpacity: 0.2})),
     Plot.tip(splitFSports, Plot.pointerX({
       x: "date",
-      title: d => `${fmtDate(d.date)}\nSingle-game: ${fmtCount(d.contracts_sports || 0)}\nParlays (combos): ${fmtCount(d.contracts_nonsports || 0)}`
+      title: d => `${fmtDate(d.date)}\nSingle-game: ${fmtCount(singleOf(d))}\nParlays (combos): ${fmtCount(parlayOf(d))}`
     })),
     Plot.ruleY([0])
   ]
@@ -292,11 +292,7 @@ const brushCats = view(makeBrush(split, UNDERDOG));
 
 ```js
 const [sC, eC] = brushCats;
-// The "Other" category is not a residual grab-bag: it is exactly the UDXCOMBO
-// parlay tickers (verified 2026-08-06 against every date in the raw reports).
-// A genuinely new unmapped sport code would also arrive as "Other", so if a
-// non-parlay ever shows up here this label has to be revisited.
-const catLabel = c => c === "Other" ? "Parlays (combos)" : c;
+const catLabel = c => c === "Parlays" ? "Parlays (combos)" : c;
 const catDailyF = catDaily.filter(d => d.date >= sC && d.date <= eC && d.contracts > 0)
   .map(d => ({...d, category: catLabel(d.category)}));
 const catTotals = d3.rollup(catDaily, v => d3.sum(v, d => d.contracts), d => catLabel(d.category));

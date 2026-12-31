@@ -53,18 +53,27 @@ display(categoryMix({rows: rows.filter(inDateRange(mixRange)), width, measure: m
 <h2 id="non-parlay-sports-and-parlays" tabindex="-1">Underdog Exchange: non-parlay sports vs parlays</h2>
 
 ```js
-const splitRange = view(dateBrush({data: split, valueAccessor: d => +d.contracts_total || (+d.contracts_sports || 0) + (+d.contracts_nonsports || 0), color: ACCENT, width}));
+// Parlay or not, by day, from the bucketed categories above.
+const parlaySplit = Array.from(d3.rollup(rows, v => {
+  const total = d3.sum(v, d => +d.contracts || 0);
+  const parlays = d3.sum(v.filter(d => d.category === "Sports · parlays"), d => +d.contracts || 0);
+  return {date: v[0].date, contracts_sports: total - parlays, contracts_nonsports: parlays, contracts_total: total};
+}, d => +new Date(d.date)).values());
+```
+
+```js
+const splitRange = view(dateBrush({data: parlaySplit, valueAccessor: d => +d.contracts_total || (+d.contracts_sports || 0) + (+d.contracts_nonsports || 0), color: ACCENT, width}));
 ```
 
 ```js
 display(sportsSplit({
-  rows: split.filter(inDateRange(splitRange)), width, color: ACCENT, measure: mixMeasure,
+  rows: parlaySplit.filter(inDateRange(splitRange)), width, color: ACCENT, measure: mixMeasure,
   sportsLabel: "Non-parlay sports", secondLabel: "Parlays (combos)"
 }));
 ```
 
 ```js
-display(html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">Non-parlay sports is ${fmtPct(d3.sum(split, d => +d.contracts_sports || 0) / Math.max(1, d3.sum(split, d => +d.contracts_total || 0)))} of all contracts this venue has published; the remainder is parlays.</div>`);
+display(html`<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">Non-parlay sports is ${fmtPct(d3.sum(parlaySplit, d => +d.contracts_sports || 0) / Math.max(1, d3.sum(parlaySplit, d => +d.contracts_total || 0)))} of all contracts this venue has published; the remainder is parlays.</div>`);
 ```
 
 <h2 id="volume-by-category" tabindex="-1">Underdog Exchange: volume by category</h2>
@@ -90,7 +99,7 @@ display(Inputs.table(totals, {
 <details class="surface-card compact-details">
   <summary>How the buckets are built</summary>
   <p>Categories are rolled into seven shared buckets so venues can be read side by side. The taxonomy is broad because the broadest venue sets the ceiling &mdash; Kalshi publishes one <em>Sports</em> value where others name the sport, and inventing a split for it would be fabrication.</p>
-  <p><strong>&ldquo;Other&rdquo; is not one thing.</strong> At Underdog it is the combo bucket; at OG/Crypto.com and DKeX it is a genuine residual, and OG/Crypto.com carries a separate explicit <em>Parlays</em> value. It is mapped per venue rather than globally.</p>
+  <p><strong>&ldquo;Other&rdquo;</strong> is volume whose subject the ticker does not say, or that we have not classified yet. Parlays have their own bucket at every venue that lists them.</p>
 </details>
 
 <div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">See also: <a href="./underdog">Underdog Exchange &middot; Activity</a> for volume and top markets, and <a href="./categories-venues">Products across venues</a> for the comparison.</div>

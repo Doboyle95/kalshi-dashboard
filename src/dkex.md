@@ -189,7 +189,8 @@ const BAND_COLOR = {
   "Basketball": "var(--cat-basketball)",
   "Soccer": "#827717", "Golf": "#33691e", "Tennis": "#4a148c", "Hockey": "#006064",
   "Combat sports": "#6d4c41", "Cricket": "#00695c", "Esports": "#5c6bc0",
-  "Motorsport": "#546e7a",
+  "Motorsport": "#546e7a", "Table tennis": "#ad6f00", "Other sport": "#90a4ae",
+  "Crypto": "#c2185b",
   "Other": "var(--pc-unclassified)"
 };
 const bandColor = b => BAND_COLOR[b] ?? "var(--pc-unclassified)";
@@ -200,7 +201,7 @@ const bandColor = b => BAND_COLOR[b] ?? "var(--pc-unclassified)";
 const BAND_ORDER = ["MLB", "NPB (Japan)", "KBO (Korea)", "Other baseball", "Baseball",
   "Basketball (pro)", "Basketball (college)", "Basketball", "Football", "Soccer",
   "Golf", "Tennis", "Hockey", "Cricket", "Esports", "Combat sports", "Motorsport",
-  "Parlays", "Other"];
+  "Table tennis", "Other sport", "Parlays", "Crypto", "Other"];
 
 // One row per (date, band). Plot.areaY does not aggregate; duplicates render as
 // sails. Every band series on this page goes through here.

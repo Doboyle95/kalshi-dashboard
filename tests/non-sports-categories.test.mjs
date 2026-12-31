@@ -40,7 +40,8 @@ test("taker lookup and General views preserve the category split", () => {
 test("cross-venue products retain separate macro and financial buckets and preserve parlay mappings", () => {
   assert.equal(bucketOf("Kalshi", "Economics"), "Economics");
   for (const raw of ["Financials","Commodities","Companies"]) assert.equal(bucketOf("Kalshi",raw),"Finance");
-  assert.equal(bucketOf("Underdog","Other"),"Sports · parlays");
+  assert.equal(bucketOf("Underdog","Parlays"),"Sports · parlays");
+  assert.equal(bucketOf("Underdog","Other"),"Other");
   assert.equal(bucketOf("Nadex","Other"),"Other");
   assert.equal(bucketOf("Novig","Parlay"),"Sports · parlays");
   assert.ok(BUCKETS.includes("Economics") && BUCKETS.includes("Finance"));

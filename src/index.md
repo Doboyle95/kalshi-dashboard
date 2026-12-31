@@ -421,7 +421,7 @@ const VENUE_BUCKET = {
   Tennis: "Other sports", Golf: "Other sports", Hockey: "Other sports", Motorsport: "Other sports",
   "Combat sports": "Other sports", MMA: "Other sports", Boxing: "Other sports", Cricket: "Other sports",
   Rugby: "Other sports", "Table tennis": "Other sports", Esports: "Other sports",
-  "Aussie Rules": "Other sports", Sports: "Other sports",
+  "Aussie Rules": "Other sports", Sports: "Other sports", "Other sport": "Other sports",
   Politics: "Non-sports", Elections: "Non-sports", Economics: "Non-sports", Financials: "Non-sports",
   Commodities: "Non-sports", Companies: "Non-sports", Crypto: "Non-sports", Weather: "Non-sports",
   "Climate and Weather": "Non-sports", "Science and Technology": "Non-sports",
@@ -430,12 +430,7 @@ const VENUE_BUCKET = {
   // category_daily files a parlay whose legs are ALL non-sport here (Kalshi calls it "Sports").
   "Non-sport parlays": "Non-sports"
 };
-// "Other" means a different thing at each venue, so it is never mapped globally:
-// Underdog's "Other" is its combo/parlay bucket (verified against
-// underdog_daily.contracts_parlay), while at Nadex it is a real residual.
-// DKeX has no "Other" at all -- since 2026-08-31 every prefix it publishes is
-// mapped, and its seven category values are Baseball, Basketball (pro), Football,
-// Golf, Motorsport, Parlays, Soccer.
+// Each venue spells its parlay value its own way. "Other" is never mapped: it is a real residual.
 const VENUE_OVERRIDE = {
   "OG/Crypto.com": {Parlays: "Parlay"},
   // DKeX combos, launched 2026-08-26. Without this line productBucket falls through
@@ -445,7 +440,7 @@ const VENUE_OVERRIDE = {
   "DKeX": {Parlays: "Parlay"},
   Novig: {Parlay: "Parlay"},
   ProphetX: {"Parlay (multi-event)": "Parlay"},
-  "Underdog Exchange": {Other: "Parlay"}
+  "Underdog Exchange": {Parlays: "Parlay"}
 };
 
 function productBucket(venue, raw) {

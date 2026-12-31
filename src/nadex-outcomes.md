@@ -57,6 +57,8 @@ const verdict = calibrationVerdict(rows, {eventNoun: "effective contracts"});
 const joinRate = d3.mean(calib.filter(d => d.group === group), d => +d.join_rate_contracts);
 ```
 
+<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">Trades from October 27 to December 30, 2026 are missing, because Crypto.com changed how it reports contract sizes.</div>
+
 <h2 id="actual-vs-price-paid" tabindex="-1">OG/Crypto.com: actual win rate vs price paid</h2>
 
 <div class="instruction-line">The diagonal is a perfectly priced contract. Bars are &plusmn;2 clustered standard errors, so a bar crossing the diagonal is not measurably mispriced.</div>

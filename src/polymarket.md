@@ -223,6 +223,10 @@ polymarketProductView === "Sports vs non-sports" ? Plot.plot({
 
 <h2 hidden>Volume by sport</h2>
 
+```js
+polymarketProductView === "Sports vs non-sports" ? html`<p class="chart-note">Parlays count as sports. Polymarket doesn't say which bets are inside a parlay, and those sold since October 15, 2026 may include other subjects.</p>` : html`<span></span>`
+```
+
 <p class="section-intro" hidden>Where the sports money lands, day by day.</p>
 
 ```js

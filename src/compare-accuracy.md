@@ -166,7 +166,7 @@ const accuracyRows = normalized.filter(d => selectedAccuracyVenues.includes(d.ve
 }
 ```
 
-<p class="section-intro">Every venue sits at the contract-weighted price actually paid; OG/Crypto.com covers the ~64% of its contracts that match a settlement here, the missing third mostly combos, and the DKeX bar is single markets only &mdash; its combos carry no event key and are excluded by construction.</p>
+<p class="section-intro">Every venue sits at the contract-weighted price actually paid; OG/Crypto.com covers the ~64% of its contracts that match a settlement here, the missing third mostly combos, and the DKeX bar is single markets only &mdash; its combos carry no event key and are excluded by construction. OG/Crypto.com is missing trades from October 27 to December 30, 2026.</p>
 
 ```js
 Plot.plot({

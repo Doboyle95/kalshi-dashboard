@@ -371,9 +371,12 @@ Plot.plot({
 })
 ```
 
-<h2 id="the-three-fcms-side-by-side" tabindex="-1">Robinhood: open positions at its three futures brokers</h2>
+<h2 id="the-three-fcms-side-by-side" tabindex="-1">Open positions at Robinhood, Coinbase and FanDuel</h2>
 
 ```js
+const FCMS_END = [["robinhood", "Robinhood"], ["coinbase", "Coinbase"], ["fanduel", "FanDuel"]];
+const fcmEnds = FCMS_END.map(([k, n]) => [n, d3.max(fcmCmp.filter(d => +d[k] > 0), d => d.date)]).filter(d => d[1]);
+display(html`<p class="chart-note">Latest filing we have: ${fcmEnds.map(([n, d]) => `${n} ${d3.utcFormat("%B %-d, %Y")(d)}`).join("; ")}.</p>`);
 const fcmScale = view(Inputs.radio(["Linear", "Log"], {label: "Scale", value: "Linear"}));
 ```
 

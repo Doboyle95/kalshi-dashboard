@@ -212,18 +212,18 @@ display(html`<div class="instruction-line" style="border-left-color:var(--theme-
 
 ## Why there is no calibration curve on this page
 
-<p class="section-intro"><a href="./compare-accuracy">Accuracy &amp; Outcomes</a> asks the sharpest question available: do prices actually predict outcomes? Rothera carries <code>settlement_price</code> and <code>contracts_delivered</code>, and since 2026-07-28 records of the prices actually paid, so it looks like it should support the same chart. It is closer than it was, and still not there &mdash; for a different reason than before. The measurement is published here so the gap is a documented result rather than a silent omission.</p>
+<p class="section-intro"><a href="./compare-accuracy">Accuracy &amp; Outcomes</a> asks the sharpest question available: do prices actually predict outcomes? Rothera carries <code>settlement_price</code> and <code>contracts_delivered</code>, and since 2026-07-28 records of the prices actually paid, so it looks like it should support the same chart. When we last checked, on September 1, 2026, nearly all the settled trades were on baseball, too narrow for a fair curve.</p>
 
 <details class="surface-card compact-details">
   <summary>What was measured, and what it ruled out</summary>
   <p><strong>The outcome side is fine.</strong> 3,063 contracts carry a clean binary settlement (a delivery row with <code>settlement_price</code> of exactly 0 or 1), spanning 2026-05-23 to 2026-08-31.</p>
   <p><strong>The price side used to be the problem and no longer is.</strong> <code>mkt_eod</code> is end-of-day market data with no trade prints, so a full-history axis would have to be an OHLC-derived proxy. But the <code>trades_eod</code> records now run from 2026-07-28 to the present, and <strong>92.3% of the 1,657,858 prints land on a contract that has since settled</strong> — over that window the x-axis is the price actually paid, not a proxy.</p>
   <p><strong>The event count no longer blocks it either — this is what changed.</strong> After ten recorded sessions, the prints represented <strong>71 independent events</strong> and 22–51 per 5-cent bin, with 94.4% of the weight on a single World Cup. Re-measured on 35 sessions: <strong>409 independent settled events, 361–405 in every one of the 20 bins, and the three largest events are only 4.6% of settled contracts.</strong> The concentration that made the old curve incoherent is gone, and a curve rebuilt on real prints comes out monotone — 2.16% realised at the bottom band against 95.73% at the top, with a volume-weighted mean error of −1.36¢ and only two bins beyond two standard errors.</p>
-  <p><strong>What still blocks it is breadth, not size.</strong> 399 of those 409 events are MLB games; the rest are three PGA Tour events, three unemployment-claims releases, two inflation releases and two tennis tournaments. A curve drawn on that would be a one-league, one-month measurement wearing a venue's name, and it would say nothing about the soccer that is most of what Rothera has ever traded. The prerequisite is unchanged: months of trade records across more leagues. The counting argument that used to sit here is retired; the breadth argument is what the page now rests on.</p>
+  <p><strong>What blocked it then was breadth, not size.</strong> 399 of those 409 events are MLB games; the rest are three PGA Tour events, three unemployment-claims releases, two inflation releases and two tennis tournaments. A curve drawn on that would have measured one league for one month. Rothera has since added months of football, basketball and crypto trading, so the test is due to be run again; it has not been yet.</p>
   <p><strong>One trap survives regardless.</strong> On the delivery day the daily close is 0.01 or 0.99 — the outcome itself. Any proxy curve built without excluding settlement-day bars measures its own leakage and will look beautifully calibrated at both ends.</p>
 </details>
 
-<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">Measured 2026-09-01. The numbers above move as more trades are recorded; re-run before citing them.</div>
+<div class="instruction-line" style="border-left-color:var(--theme-foreground-muted)">Measured September 1, 2026, before the football and basketball seasons.</div>
 
 ## Individual markets
 

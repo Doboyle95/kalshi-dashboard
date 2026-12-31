@@ -76,6 +76,7 @@ const parlayTotal = d3.sum(catDaily.filter(d => d.category === "Parlays"), d => 
 
 <details class="surface-card compact-details">
   <summary>About this page</summary>
+  <p>The exchange's legal name has been OG Exchange, Inc. since December 2026. Before that it was North American Derivatives Exchange, or Nadex.</p>
   <p>OG/Crypto.com views use daily event/category exports rather than trade-level prints. Volume is normalized contract count by day; sports and category splits come from local classification of event names and categories in the OG/Crypto.com export.</p>
   <p>Built from daily bulletin totals, not trade-level prints, so this is a read on scale and category mix rather than microstructure.</p>
   <p>Rows whose bulletin line was a venue name containing "Events Center" (a scraper artifact — the volume column on those lines holds an expiry date, not a contract count) are excluded from every number on this page. Before 2026-08-06 they were counted as college basketball and added 322,088,514 phantom contracts.</p>

@@ -16,6 +16,7 @@ display(DataAttachment.marker);
 const cme = DataAttachment("data/cme_daily.csv").csv({typed: true});
 const freshness = DataAttachment("data/freshness_manifest.json").json();
 import {askPageLink, fileUpdatedAt, freshnessPanel, latestDate} from "./components/freshness.js";
+import {staleNote} from "./components/stale-note.js";
 import {dateBrush, inDateRange} from "./components/date-brush.js";
 import {ESTABLISHED_VOLUME_EVENTS, positionedVolumeEvents, volumeEventMarks} from "./components/volume-events.js";
 ```
@@ -69,6 +70,11 @@ const totalAll = d3.sum(rows, d => d.total);
 <h2 id="daily-volume-calls-and-puts" tabindex="-1">CME: daily volume, calls and puts</h2>
 
 <p class="section-intro">Each bar is one CME Daily Bulletin, shown exactly as CME publishes it. <strong>Mondays look huge because they include the weekend.</strong> Gaps are days we couldn't collect, not zero-volume days.</p>
+
+```js
+const cmeStale = staleNote(latestDate(cme), {maxAgeDays: 14, subject: "This series", reason: "no later bulletin has been collected"});
+if (cmeStale) display(cmeStale);
+```
 
 ```js
 // An empty/header-only cme_daily.csv draws no brush (and admits everything); say so instead.

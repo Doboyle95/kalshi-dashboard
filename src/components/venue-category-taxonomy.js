@@ -12,14 +12,12 @@ const POL = new Set(["Politics", "Elections"]);
 const WX = new Set(["Weather", "Climate and Weather"]);
 const CRYPTO = new Set(["Crypto"]);
 
-// ⚠ "Other" is NOT one thing. At Underdog it is the combo/parlay bucket -- verified
-// to three decimals against underdog_daily.contracts_parlay. At Nadex it is a genuine
-// residual, and Nadex carries a SEPARATE explicit "Parlays" value. Mapping "Other"
-// globally would move a third of Underdog's book into the wrong bucket.
+// "Other" is a real residual at every venue. Until 2026-12-31 Underdog's feed used it for parlays,
+// so college football, which the feed did not know, was drawn as parlays too.
 //
 // ⚠ And the parlay VALUE itself is spelled differently on every venue that has one --
-// "Parlays" at Nadex, "Parlay" at Novig, "Parlay (multi-event)" at ProphetX, "Other"
-// at Underdog. A shared string match would have to guess; each venue naming its own
+// "Parlays" at Nadex, "Parlay" at Novig, "Parlay (multi-event)" at ProphetX,
+// "Parlays" at Underdog. A shared string match would have to guess; each venue naming its own
 // value is what keeps a rename on one feed from silently re-bucketing another's book.
 // Novig was missing here until 2026-08-24 and 34.6% of its contracts -- every parlay
 // it has ever published -- were being drawn as grey unclassified "Other". DKeX was the
@@ -34,7 +32,7 @@ const PARLAY_VALUE = {
   "Nadex": new Set(["Parlays"]),
   "Novig": new Set(["Parlay"]),
   "ProphetX": new Set(["Parlay (multi-event)"]),
-  "Underdog": new Set(["Other"])
+  "Underdog": new Set(["Parlays"])
 };
 
 export function bucketOf(venue, raw) {
