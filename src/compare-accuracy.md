@@ -105,7 +105,7 @@ const normalized = [
   // x is the CONTRACT-WEIGHTED PRICE ACTUALLY PAID off Nadex's own tape, not a bin
   // midpoint, and n_eff counts effective CONTRACTS rather than prints -- one contract can
   // print dozens of times and every print shares a single settlement.
-  // COVERAGE: only ~64% of Nadex contracts reach a matched settlement in this file, and the
+  // COVERAGE: only ~68% of Nadex contracts reach a matched settlement in this file, and the
   // missing third is mostly COMBOS (parlays) -- flagged in the intro under the first chart.
   ...nd.filter(d => d.group === "ALL" && (d.bin_width == null || +d.bin_width === 5)).map(d => ({venue: "OG/Crypto.com", bin: +d.price_bin, implied: number(d.implied), actual: number(d.actual), error: number(d.calib_error), se: number(d.se_calib_error), events: number(d.n_eff), contracts: number(d.contracts)})),
   // Novig STRAIGHT contracts only -- parlays never resolve in this feed. As on DKeX and
@@ -166,7 +166,7 @@ const accuracyRows = normalized.filter(d => selectedAccuracyVenues.includes(d.ve
 }
 ```
 
-<p class="section-intro">Every venue sits at the contract-weighted price actually paid; OG/Crypto.com covers the ~64% of its contracts that match a settlement here, the missing third mostly combos, and the DKeX bar is single markets only &mdash; its combos carry no event key and are excluded by construction. OG/Crypto.com is missing trades from October 27 to December 30, 2026.</p>
+<p class="section-intro">Every venue sits at the contract-weighted price actually paid; OG/Crypto.com covers the ~68% of its contracts that match a settlement here, the missing third mostly combos, and the DKeX bar is single markets only &mdash; its combos carry no event key and are excluded by construction.</p>
 
 ```js
 Plot.plot({
